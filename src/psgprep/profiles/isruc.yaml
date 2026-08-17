@@ -1,0 +1,32 @@
+schema_version: 1
+name: isruc
+display_name: ISRUC-Sleep Subgroups 1-3
+description: ISRUC EDF/REC profile with path-aware pairing and explicit C4/E1 selection.
+validation_status: bounded-smoke-tested
+signal: {reader: edf, glob: '**/*.rec'}
+annotation:
+  reader: epoch_text
+  glob: '**/*_1.txt'
+  stage_map: {'0': 0, '1': 1, '2': 2, '3': 3, '4': 3, '5': 4, '?': 5}
+  options: {epoch_seconds: 30}
+pairing:
+  psg_regex: '^(?P<record_id>Subgroup1/[0-9]+|Subgroup2/[0-9]+/[0-9]+|Subgroup3/[0-9]+)/[^/]+\.rec$'
+  annotation_regex: '^(?P<record_id>Subgroup1/[0-9]+|Subgroup2/[0-9]+/[0-9]+|Subgroup3/[0-9]+)/[^/]+_1\.txt$'
+  subject_regex: '^(?P<subject_id>Subgroup[123]/[0-9]+)'
+channels:
+  - {name: C4, kind: eeg, sources: ['C4-A1', 'C4-A2'], pre_referenced: ['C4-A1', 'C4-A2']}
+  - {name: E1, kind: eog, sources: ['LOC-A2', 'E1-A2'], pre_referenced: ['LOC-A2', 'E1-A2']}
+processing:
+  target_sfreq: 100
+  epoch_seconds: 30
+  filters: {eeg: [0.3, 35], eog: [0.3, 35]}
+  line_frequency: 50
+  normalization: none
+  sequence_length: 20
+  trim_unknown_edges: true
+  alignment_policy: truncate
+  max_epoch_mismatch: 1
+  min_epochs: 5
+  min_distinct_stages: 3
+  max_unknown_fraction: 0.5
+  drop_unknown_sequences: true

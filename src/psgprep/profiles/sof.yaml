@@ -1,0 +1,31 @@
+schema_version: 1
+name: sof
+display_name: Study of Osteoporotic Fractures Sleep Study
+description: SOF two-channel profile; EEG aliases require confirmation against the acquired release.
+validation_status: bounded-smoke-tested
+signal: {reader: edf, glob: '**/*.edf'}
+annotation:
+  reader: nsrr_xml
+  glob: '**/*-profusion.xml'
+  stage_map: {'0': 0, '1': 1, '2': 2, '3': 3, '4': 3, '5': 4, '6': 5, '9': 5}
+pairing:
+  psg_regex: '^(?P<record_id>sof-[A-Za-z0-9_-]+)\.edf$'
+  annotation_regex: '^(?P<record_id>sof-[A-Za-z0-9_-]+)-profusion\.xml$'
+  subject_regex: '^sof-[A-Za-z0-9_-]+-(?P<subject_id>[0-9]+)$'
+channels:
+  - {name: C4, kind: eeg, sources: ['C4-A1', 'C4-M1', 'C4'], pre_referenced: ['C4-A1', 'C4-M1'], references: ['A1', 'M1'], reference_required: true}
+  - {name: E1, kind: eog, sources: ['LOC-A2', 'LOC-M2', 'LOC'], pre_referenced: ['LOC-A2', 'LOC-M2'], references: ['A2', 'M2'], reference_required: true}
+processing:
+  target_sfreq: 100
+  epoch_seconds: 30
+  filters: {eeg: [0.3, 35], eog: [0.3, 35]}
+  line_frequency: 60
+  normalization: none
+  sequence_length: 20
+  trim_unknown_edges: true
+  alignment_policy: strict
+  max_epoch_mismatch: 1
+  min_epochs: 5
+  min_distinct_stages: 3
+  max_unknown_fraction: 0.5
+  drop_unknown_sequences: true

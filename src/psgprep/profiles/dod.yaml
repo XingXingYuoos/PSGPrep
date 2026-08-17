@@ -1,0 +1,35 @@
+schema_version: 1
+name: dod
+display_name: Dreem Open Datasets (DOD-H and DOD-O)
+description: DOD HDF5 profile using the signal and hypnogram contracts in the local converter.
+validation_status: migrated-unverified
+signal:
+  reader: dod_hdf5
+  glob: '**/*.h5'
+  options: {variant: auto, sfreq: 250, input_unit: uV}
+annotation:
+  reader: hdf5_hypnogram
+  glob: '**/*.h5'
+  stage_map: {'0': 0, '1': 1, '2': 2, '3': 3, '4': 4, '5': 5}
+  options: {dataset: hypnogram, epoch_seconds: 30}
+pairing:
+  psg_regex: '^(?P<record_id>[A-Fa-f0-9-]+)\.h5$'
+  annotation_regex: '^(?P<record_id>[A-Fa-f0-9-]+)\.h5$'
+  subject_regex: '^(?P<subject_id>.+)$'
+channels:
+  - {name: EEG, kind: eeg, sources: ['C4_M1', 'C3_M2'], pre_referenced: ['C4_M1', 'C3_M2']}
+  - {name: E1, kind: eog, sources: ['EOG1'], pre_referenced: ['EOG1']}
+processing:
+  target_sfreq: 100
+  epoch_seconds: 30
+  filters: {eeg: [0.3, 35], eog: [0.3, 35]}
+  line_frequency: 50
+  normalization: none
+  sequence_length: 20
+  trim_unknown_edges: true
+  alignment_policy: strict
+  max_epoch_mismatch: 1
+  min_epochs: 5
+  min_distinct_stages: 3
+  max_unknown_fraction: 0.5
+  drop_unknown_sequences: true

@@ -1,0 +1,31 @@
+schema_version: 1
+name: mass13
+display_name: Montreal Archive of Sleep Studies SS1/SS3
+description: MASS EDF and exported Base_annotations table profile.
+validation_status: migrated-unverified
+signal: {reader: edf, glob: '**/*PSG.edf'}
+annotation:
+  reader: event_table
+  glob: '**/*Base_annotations.txt'
+  options: {delimiter: ',', skip_rows: 1, onset_column: 0, duration_column: 1, label_column: 2, epoch_seconds: 30}
+pairing:
+  psg_regex: '^(?P<record_id>[0-9]{2}-[0-9]{2}-[0-9]{4}).*PSG\.edf$'
+  annotation_regex: '^(?P<record_id>[0-9]{2}-[0-9]{2}-[0-9]{4}).*Base_annotations\.txt$'
+  subject_regex: '^(?P<subject_id>[0-9]{2}-[0-9]{2}-[0-9]{4})$'
+channels:
+  - {name: C4, kind: eeg, sources: ['EEG C4-CLE', 'EEG C4-LER'], pre_referenced: ['EEG C4-CLE', 'EEG C4-LER']}
+  - {name: E1, kind: eog, sources: ['EOG Left Horiz'], pre_referenced: ['EOG Left Horiz']}
+processing:
+  target_sfreq: 100
+  epoch_seconds: 30
+  filters: {eeg: [0.3, 35], eog: [0.3, 35]}
+  line_frequency: 60
+  normalization: none
+  sequence_length: 20
+  trim_unknown_edges: true
+  alignment_policy: strict
+  max_epoch_mismatch: 2
+  min_epochs: 5
+  min_distinct_stages: 3
+  max_unknown_fraction: 0.5
+  drop_unknown_sequences: true

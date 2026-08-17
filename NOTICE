@@ -1,0 +1,12 @@
+PSG Data Prepare / PSGPrep
+Copyright 2026 星星鱼 and PSGPrep contributors
+
+This distribution is a ground-up engineering revision of the PSG_data_prepare
+project published at https://github.com/XingXingYuoos/PSG_data_prepare. It retains
+dataset mappings and preprocessing intent from that project and from the
+author's local research preprocessing scripts. No PSG recordings, annotations,
+clinical tables, participant identifiers, or dataset credentials are included.
+
+Third-party datasets remain subject to their own access agreements, licenses,
+ethics requirements, and citation policies. Apache-2.0 applies to this software,
+not to any dataset processed with it.

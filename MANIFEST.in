@@ -1,0 +1,8 @@
+include LICENSE NOTICE README.md README_zh.md VALIDATION_REPORT.md CHANGELOG.md CITATION.cff
+include CONTRIBUTING.md CODE_OF_CONDUCT.md SECURITY.md
+include GITHUB_PUBLISH.md
+recursive-include docs *.md
+recursive-include examples *.yaml *.sh
+recursive-include assets *.svg *.png
+recursive-include scripts *.py
+recursive-include tests *.py

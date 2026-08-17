@@ -1,0 +1,30 @@
+name: Dataset profile request
+description: Propose a new or corrected dataset profile with a clear evidence boundary.
+title: "[Profile]: "
+labels: [dataset-profile]
+body:
+  - type: input
+    id: dataset
+    attributes:
+      label: Dataset and exact release
+    validations: {required: true}
+  - type: textarea
+    id: formats
+    attributes:
+      label: Signal, annotation, channel, and scoring formats
+    validations: {required: true}
+  - type: textarea
+    id: verified
+    attributes:
+      label: What was actually verified?
+      description: State record count units, sample bounds, failures, and unknowns.
+    validations: {required: true}
+  - type: checkboxes
+    id: terms
+    attributes:
+      label: Data governance
+      options:
+        - label: The proposal contains no controlled data or participant identifiers.
+          required: true
+        - label: I will not present unverified aliases or label semantics as confirmed.
+          required: true

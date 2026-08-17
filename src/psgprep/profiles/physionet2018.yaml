@@ -1,0 +1,38 @@
+schema_version: 1
+name: physionet2018
+display_name: PhysioNet/CinC Challenge 2018
+description: Two-channel MATLAB signal and HDF5 sleep-stage timeline profile.
+validation_status: bounded-smoke-tested
+signal:
+  reader: physionet_mat
+  glob: '**/tr??-????.mat'
+  options:
+    data_key: val
+    channel_names: ['F3-M2', 'F4-M1', 'C3-M2', 'C4-M1', 'O1-M2', 'O2-M1', 'E1-M2', 'Chin1-Chin2']
+    sfreq: 200
+    input_unit: uV
+annotation:
+  reader: physionet2018
+  glob: '**/tr??-????-arousal.mat'
+  options: {timeline_sfreq: 200, epoch_seconds: 30}
+pairing:
+  psg_regex: '^(?P<record_id>tr[0-9]+-[0-9]+)\.mat$'
+  annotation_regex: '^(?P<record_id>tr[0-9]+-[0-9]+)-arousal\.mat$'
+  subject_regex: '^(?P<subject_id>.+)$'
+channels:
+  - {name: F4, kind: eeg, sources: ['F4-M1'], pre_referenced: ['F4-M1']}
+  - {name: E1, kind: eog, sources: ['E1-M2'], pre_referenced: ['E1-M2']}
+processing:
+  target_sfreq: 100
+  epoch_seconds: 30
+  filters: {eeg: [0.3, 35], eog: [0.3, 35]}
+  line_frequency: 60
+  normalization: none
+  sequence_length: 20
+  trim_unknown_edges: true
+  alignment_policy: strict
+  max_epoch_mismatch: 1
+  min_epochs: 5
+  min_distinct_stages: 3
+  max_unknown_fraction: 0.5
+  drop_unknown_sequences: true

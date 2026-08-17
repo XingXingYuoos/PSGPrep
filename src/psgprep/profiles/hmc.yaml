@@ -1,0 +1,31 @@
+schema_version: 1
+name: hmc
+display_name: Haaglanden Medisch Centrum Sleep Staging
+description: HMC two-channel EDF and scoring-table profile.
+validation_status: bounded-smoke-tested
+signal: {reader: edf, glob: '**/SN[0-9][0-9][0-9].edf'}
+annotation:
+  reader: event_table
+  glob: '**/SN*_sleepscoring.txt'
+  options: {delimiter: ',', skip_rows: 1, onset_column: 2, duration_column: 3, label_column: 4, epoch_seconds: 30}
+pairing:
+  psg_regex: '^(?P<record_id>SN[0-9]+)\.edf$'
+  annotation_regex: '^(?P<record_id>SN[0-9]+)_sleepscoring\.txt$'
+  subject_regex: '^(?P<subject_id>SN[0-9]+)$'
+channels:
+  - {name: C4, kind: eeg, sources: ['EEG C4-M1'], pre_referenced: ['EEG C4-M1']}
+  - {name: E1, kind: eog, sources: ['EOG E1-M2'], pre_referenced: ['EOG E1-M2']}
+processing:
+  target_sfreq: 100
+  epoch_seconds: 30
+  filters: {eeg: [0.3, 35], eog: [0.3, 35]}
+  line_frequency: 50
+  normalization: none
+  sequence_length: 20
+  trim_unknown_edges: true
+  alignment_policy: strict
+  max_epoch_mismatch: 1
+  min_epochs: 5
+  min_distinct_stages: 3
+  max_unknown_fraction: 0.5
+  drop_unknown_sequences: true

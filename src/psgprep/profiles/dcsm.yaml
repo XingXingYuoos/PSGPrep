@@ -1,0 +1,31 @@
+schema_version: 1
+name: dcsm
+display_name: Danish Center for Sleep Medicine
+description: DCSM EDF and duration-coded hypnogram.ids profile.
+validation_status: migrated-unverified
+signal: {reader: edf, glob: '**/*.edf'}
+annotation:
+  reader: event_table
+  glob: '**/hypnogram.ids'
+  options: {delimiter: ',', onset_column: 0, duration_column: 1, label_column: 2, epoch_seconds: 30}
+pairing:
+  psg_regex: '^(?P<record_id>[^/]+)/[^/]+\.edf$'
+  annotation_regex: '^(?P<record_id>[^/]+)/hypnogram\.ids$'
+  subject_regex: '^(?P<subject_id>.+)$'
+channels:
+  - {name: C4, kind: eeg, sources: ['C4-M1'], pre_referenced: ['C4-M1']}
+  - {name: E1, kind: eog, sources: ['E1-M2'], pre_referenced: ['E1-M2']}
+processing:
+  target_sfreq: 100
+  epoch_seconds: 30
+  filters: {eeg: [0.3, 35], eog: [0.3, 35]}
+  line_frequency: 50
+  normalization: none
+  sequence_length: 20
+  trim_unknown_edges: true
+  alignment_policy: strict
+  max_epoch_mismatch: 1
+  min_epochs: 5
+  min_distinct_stages: 3
+  max_unknown_fraction: 0.5
+  drop_unknown_sequences: true

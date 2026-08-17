@@ -1,0 +1,32 @@
+schema_version: 1
+name: stages
+display_name: Stanford STAGES
+description: STAGES clock-time CSV profile; measurement start time is read from each EDF header.
+validation_status: bounded-smoke-tested
+signal: {reader: edf, glob: '**/*.edf'}
+annotation:
+  reader: event_table
+  glob: '**/*.csv'
+  stage_map: {Stage1: 1, Stage2: 2, Stage3: 3, STAGE4: 3, UnknownStage: 5}
+  options: {delimiter: ',', onset_column: 0, duration_column: 1, label_column: 2, onset_format: clock, epoch_seconds: 30}
+pairing:
+  psg_regex: '^(?P<record_id>[A-Za-z0-9]{9})\.edf$'
+  annotation_regex: '^(?P<record_id>[A-Za-z0-9]{9})\.csv$'
+  subject_regex: '^(?P<subject_id>[A-Za-z0-9]{9})$'
+channels:
+  - {name: C4, kind: eeg, sources: ['C4M1', 'EEG_C4-A1', 'C4', 'EEG_C4-A2', 'C4-M1'], pre_referenced: ['C4M1', 'EEG_C4-A1', 'EEG_C4-A2', 'C4-M1'], references: ['M1', 'A1'], reference_required: true}
+  - {name: E1, kind: eog, sources: ['E1M2', 'EOG_LOC-A2', 'LOC', 'L-EOG', 'E1_(LEOG)', 'E1', 'EOG1'], pre_referenced: ['E1M2', 'EOG_LOC-A2', 'L-EOG', 'E1_(LEOG)'], references: ['M2', 'A2'], reference_required: true}
+processing:
+  target_sfreq: 100
+  epoch_seconds: 30
+  filters: {eeg: [0.3, 35], eog: [0.3, 35]}
+  line_frequency: 60
+  normalization: none
+  sequence_length: 20
+  trim_unknown_edges: true
+  alignment_policy: truncate
+  max_epoch_mismatch: 2
+  min_epochs: 5
+  min_distinct_stages: 3
+  max_unknown_fraction: 0.5
+  drop_unknown_sequences: true

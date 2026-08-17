@@ -1,0 +1,32 @@
+schema_version: 1
+name: sleep_edf_telemetry
+display_name: Sleep-EDF Expanded Sleep Telemetry
+description: Sleep-EDF telemetry profile with explicit EDF annotation expansion.
+validation_status: bounded-smoke-tested
+signal: {reader: edf, glob: '**/*-PSG.edf'}
+annotation:
+  reader: mne_edf_annotations
+  glob: '**/*-Hypnogram.edf'
+  options: {epoch_seconds: 30}
+pairing:
+  psg_regex: '^(?P<record_id>ST[0-9]{4})[^-]*-PSG\.edf$'
+  annotation_regex: '^(?P<record_id>ST[0-9]{4})[^-]*-Hypnogram\.edf$'
+  subject_regex: '^(?P<subject_id>ST[0-9]{3})[0-9]$'
+channels:
+  - {name: Fpz-Cz, kind: eeg, sources: ['EEG Fpz-Cz'], pre_referenced: ['EEG Fpz-Cz']}
+  - {name: EOG-horizontal, kind: eog, sources: ['EOG horizontal'], pre_referenced: ['EOG horizontal']}
+processing:
+  target_sfreq: 100
+  epoch_seconds: 30
+  filters: {eeg: [0.3, 35], eog: [0.3, 35]}
+  line_frequency: 50
+  normalization: none
+  sequence_length: 20
+  trim_unknown_edges: true
+  wake_trim_minutes: 30
+  alignment_policy: truncate
+  max_epoch_mismatch: 1
+  min_epochs: 5
+  min_distinct_stages: 3
+  max_unknown_fraction: 0.5
+  drop_unknown_sequences: true

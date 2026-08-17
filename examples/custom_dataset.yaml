@@ -1,0 +1,39 @@
+schema_version: 1
+name: custom_npz_example
+display_name: Custom NPZ Example
+description: Minimal profile for NPZ signals and one-label-per-line annotations.
+validation_status: core-tested
+signal:
+  reader: npz
+  glob: '**/*.npz'
+  options:
+    data_key: data
+    channels_key: channels
+    sfreq_key: sfreq
+    input_unit: uV
+annotation:
+  reader: epoch_text
+  glob: '**/*.stages.txt'
+  stage_map: {'0': 0, '1': 1, '2': 2, '3': 3, '4': 4, '5': 5}
+  options: {epoch_seconds: 30}
+pairing:
+  psg_regex: '^(?P<record_id>[A-Za-z0-9_-]+)\.npz$'
+  annotation_regex: '^(?P<record_id>[A-Za-z0-9_-]+)\.stages\.txt$'
+  subject_regex: '^(?P<subject_id>[A-Za-z0-9]+)'
+channels:
+  - {name: EEG, kind: eeg, sources: ['EEG-C4-M1'], pre_referenced: ['EEG-C4-M1']}
+  - {name: EOG, kind: eog, sources: ['EOG-E1-M2'], pre_referenced: ['EOG-E1-M2']}
+processing:
+  target_sfreq: 100
+  epoch_seconds: 30
+  filters: {eeg: [0.3, 35], eog: [0.3, 35]}
+  line_frequency: 50
+  normalization: none
+  sequence_length: 20
+  trim_unknown_edges: true
+  alignment_policy: strict
+  max_epoch_mismatch: 0
+  min_epochs: 5
+  min_distinct_stages: 3
+  max_unknown_fraction: 0.5
+  drop_unknown_sequences: true

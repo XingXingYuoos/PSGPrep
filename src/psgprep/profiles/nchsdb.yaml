@@ -1,0 +1,40 @@
+schema_version: 1
+name: nchsdb
+display_name: Nationwide Children's Hospital Sleep DataBank
+description: NCHSDB EDF/TSV profile bounded by Lights Off and Lights On markers.
+validation_status: bounded-smoke-tested
+signal: {reader: edf, glob: '**/*.edf'}
+annotation:
+  reader: event_table
+  glob: '**/*.tsv'
+  options:
+    delimiter: "\t"
+    skip_rows: 1
+    onset_column: 0
+    duration_column: 1
+    label_column: 2
+    epoch_seconds: 30
+    start_markers: ['Lights Off']
+    end_markers: ['Lights On']
+    use_markers: true
+pairing:
+  psg_regex: '^(?P<record_id>[0-9]+_[0-9]+)\.edf$'
+  annotation_regex: '^(?P<record_id>[0-9]+_[0-9]+)\.tsv$'
+  subject_regex: '^(?P<subject_id>[0-9]+)_'
+channels:
+  - {name: C4, kind: eeg, sources: ['EEG C4-M1', 'EEG C4'], pre_referenced: ['EEG C4-M1'], references: ['EEG M1', 'M1'], reference_required: true}
+  - {name: E1, kind: eog, sources: ['EOG LOC-M2', 'LOC'], pre_referenced: ['EOG LOC-M2'], references: ['M2', 'EEG M2'], reference_required: true}
+processing:
+  target_sfreq: 100
+  epoch_seconds: 30
+  filters: {eeg: [0.3, 35], eog: [0.3, 35]}
+  line_frequency: 60
+  normalization: none
+  sequence_length: 20
+  trim_unknown_edges: true
+  alignment_policy: truncate
+  max_epoch_mismatch: 1
+  min_epochs: 5
+  min_distinct_stages: 3
+  max_unknown_fraction: 0.5
+  drop_unknown_sequences: true

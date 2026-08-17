@@ -1,0 +1,32 @@
+schema_version: 1
+name: mnc
+display_name: Multi-National/Centre PSG collections
+description: Generic MNC EDF/eannot profile; channel aliases must be confirmed per contributing centre.
+validation_status: bounded-smoke-tested
+signal: {reader: edf, glob: '**/*.edf'}
+annotation:
+  reader: epoch_text
+  glob: '**/*-nsrr.eannot'
+  stage_map: {Nwake: 1, '8': 2, '9': 5, NN1: 1, NN2: 2, NN3: 3}
+  options: {epoch_seconds: 30}
+pairing:
+  psg_regex: '^(?P<record_id>.+-nsrr)\.edf$'
+  annotation_regex: '^(?P<record_id>.+-nsrr)\.eannot$'
+  subject_regex: '^(?P<subject_id>.+)$'
+channels:
+  - {name: C4, kind: eeg, sources: ['C4-M1', 'C4-A1', 'C4'], pre_referenced: ['C4-M1', 'C4-A1'], references: ['M1', 'A1'], reference_required: false}
+  - {name: E1, kind: eog, sources: ['E1-M2', 'LOC-M2', 'LOC', 'E1'], pre_referenced: ['E1-M2', 'LOC-M2'], references: ['M2', 'A2'], reference_required: false}
+processing:
+  target_sfreq: 100
+  epoch_seconds: 30
+  filters: {eeg: [0.3, 35], eog: [0.3, 35]}
+  line_frequency: 50
+  normalization: none
+  sequence_length: 20
+  trim_unknown_edges: true
+  alignment_policy: strict
+  max_epoch_mismatch: 1
+  min_epochs: 5
+  min_distinct_stages: 3
+  max_unknown_fraction: 0.5
+  drop_unknown_sequences: true

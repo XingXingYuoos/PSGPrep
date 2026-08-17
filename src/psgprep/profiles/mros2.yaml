@@ -1,0 +1,31 @@
+schema_version: 1
+name: mros2
+display_name: MrOS Sleep Visit 2
+description: C4/E1 profile with explicit raw-reference and pre-referenced alternatives.
+validation_status: bounded-smoke-tested
+signal: {reader: edf, glob: '**/*.edf'}
+annotation:
+  reader: nsrr_xml
+  glob: '**/*-profusion.xml'
+  stage_map: {'0': 0, '1': 1, '2': 2, '3': 3, '4': 3, '5': 4, '6': 5, '9': 5}
+pairing:
+  psg_regex: '^(?P<record_id>mros-visit2-[A-Za-z0-9]+)\.edf$'
+  annotation_regex: '^(?P<record_id>mros-visit2-[A-Za-z0-9]+)-profusion\.xml$'
+  subject_regex: '^mros-visit2-(?P<subject_id>[A-Za-z0-9]+)$'
+channels:
+  - {name: C4, kind: eeg, sources: ['C4-A1', 'EEG C4-A1', 'C4', 'EEG C4'], pre_referenced: ['C4-A1', 'EEG C4-A1'], references: ['A1', 'EEG A1', 'M1', 'EEG M1'], reference_required: true}
+  - {name: E1, kind: eog, sources: ['E1-A2', 'EOG E1-A2', 'LOC', 'EOG LOC', 'E1'], pre_referenced: ['E1-A2', 'EOG E1-A2', 'LOC', 'EOG LOC'], references: ['A2', 'EEG A2', 'M2', 'EEG M2'], reference_required: true}
+processing:
+  target_sfreq: 100
+  epoch_seconds: 30
+  filters: {eeg: [0.3, 35], eog: [0.3, 35]}
+  line_frequency: 60
+  normalization: none
+  sequence_length: 20
+  trim_unknown_edges: true
+  alignment_policy: strict
+  max_epoch_mismatch: 1
+  min_epochs: 5
+  min_distinct_stages: 3
+  max_unknown_fraction: 0.5
+  drop_unknown_sequences: true

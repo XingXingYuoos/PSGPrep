@@ -1,0 +1,53 @@
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "psg-data-prepare"
+version = "2.0.0"
+description = "Config-driven, auditable preprocessing for PSG sleep-staging datasets"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+authors = [{name = "星星鱼"}]
+keywords = ["polysomnography", "sleep staging", "EDF", "PSG", "preprocessing", "reproducibility"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Science/Research",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Scientific/Engineering :: Medical Science Apps.",
+]
+dependencies = [
+  "numpy>=1.23",
+  "scipy>=1.9",
+  "mne>=1.5",
+  "PyYAML>=6.0",
+]
+
+[project.optional-dependencies]
+hdf5 = ["h5py>=3.8"]
+dev = ["build>=1.0"]
+
+[project.scripts]
+psgprep = "psgprep.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/lijinyang439-arch/PSGPrep"
+Repository = "https://github.com/lijinyang439-arch/PSGPrep"
+Documentation = "https://github.com/lijinyang439-arch/PSGPrep#readme"
+Issues = "https://github.com/lijinyang439-arch/PSGPrep/issues"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+include-package-data = true
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+psgprep = ["profiles/*.yaml", "py.typed"]
