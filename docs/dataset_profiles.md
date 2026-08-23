@@ -13,30 +13,32 @@ Profiles encode software behavior, not dataset access rights. No profile should 
 
 The packaged dataset profiles initially use `migrated-unverified` unless the complete validation chain is documented. This avoids turning a historical alias table into an unsupported scientific claim.
 
+The 2.1.1 candidate contains 22 profiles: 18 are `bounded-smoke-tested` and four are `migrated-unverified`. A bounded smoke test means one deterministic real record, not the complete dataset. The unverified profiles are `dcsm`, `dod`, `mass13`, and `wsc`.
+
 ## Built-in inventory
 
-| Profile | Signal | Annotation | Migrated origin |
+| Profile | Signal | Annotation | Status |
 |---|---|---|---|
-| `abc` | EDF | NSRR Profusion XML | local `cfgData` / channel table |
-| `ccshs` | EDF | NSRR Profusion XML | local configuration |
-| `cfs` | EDF | NSRR Profusion XML | local configuration |
-| `dcsm` | EDF | duration-coded `hypnogram.ids` | local reader |
-| `dod` | HDF5 | HDF5 `hypnogram` | local converter |
-| `hmc` | EDF | event text | public repo + local reader |
-| `homepap` | EDF | NSRR Profusion XML | local configuration |
-| `isruc` | EDF/REC | one label per line | public repo + local aliases |
-| `mass13` | EDF | event CSV text | local reader |
-| `mesa` | EDF | NSRR Profusion XML | local configuration |
-| `mnc` | EDF | EANNOT | local MNC readers |
-| `mros1`, `mros2` | EDF | NSRR Profusion XML | local configuration |
-| `nchsdb` | EDF | event TSV | local reader |
-| `physionet2018` | MATLAB | HDF5 timeline | public repo + local reader |
-| `shhs1`, `shhs2` | EDF | NSRR Profusion XML | public repo + local configuration |
-| `sleep_edf_cassette` | EDF | EDF annotations | public repo |
-| `sleep_edf_telemetry` | EDF | EDF annotations | public repo |
-| `sof` | EDF | NSRR Profusion XML | local configuration |
-| `stages` | EDF | clock-time CSV | local offset reader |
-| `wsc` | EDF | epoch table | local reader |
+| `abc` | EDF | NSRR Profusion XML | bounded-smoke-tested |
+| `ccshs` | EDF | NSRR Profusion XML | bounded-smoke-tested |
+| `cfs` | EDF | NSRR Profusion XML | bounded-smoke-tested |
+| `dcsm` | EDF | duration-coded `hypnogram.ids` | migrated-unverified |
+| `dod` | HDF5 | HDF5 `hypnogram` | migrated-unverified |
+| `hmc` | EDF | event text | bounded-smoke-tested |
+| `homepap` | EDF | NSRR Profusion XML | bounded-smoke-tested |
+| `isruc` | EDF/REC | one label per line | bounded-smoke-tested |
+| `mass13` | EDF | event CSV text | migrated-unverified |
+| `mesa` | EDF | NSRR Profusion XML | bounded-smoke-tested |
+| `mnc` | EDF | EANNOT | bounded-smoke-tested |
+| `mros1`, `mros2` | EDF | NSRR Profusion XML | bounded-smoke-tested |
+| `nchsdb` | EDF | event TSV | bounded-smoke-tested |
+| `physionet2018` | MATLAB | HDF5 timeline | bounded-smoke-tested |
+| `shhs1`, `shhs2` | EDF | NSRR Profusion XML | bounded-smoke-tested |
+| `sleep_edf_cassette` | EDF | EDF annotations | bounded-smoke-tested |
+| `sleep_edf_telemetry` | EDF | EDF annotations | bounded-smoke-tested |
+| `sof` | EDF | NSRR Profusion XML | bounded-smoke-tested |
+| `stages` | EDF | clock-time CSV | bounded-smoke-tested |
+| `wsc` | EDF | epoch table | migrated-unverified |
 
 ## Required real-data validation
 

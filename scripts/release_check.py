@@ -15,6 +15,8 @@ sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "src"
 REQUIRED = {
+    ".github/workflows/ci.yml",
+    ".github/workflows/release.yml",
     "README.md",
     "README.zh-CN.md",
     "MIGRATION.md",
@@ -27,6 +29,17 @@ REQUIRED = {
     "GITHUB_PUBLISH.md",
     "SECURITY.md",
     "pyproject.toml",
+    "docs/cli.md",
+    "docs/downstream_loading.md",
+    "docs/faq.md",
+    "docs/getting_started.md",
+    "docs/performance_baseline.md",
+    "docs/python_api.md",
+    "docs/repository_settings.md",
+    "docs/research_release_checklist.md",
+    "docs/tutorial_sleep_edf.md",
+    "scripts/audit_artifacts.py",
+    "scripts/check_links.py",
 }
 FORBIDDEN_DIRS = {
     "__pycache__",
@@ -140,6 +153,19 @@ def main() -> int:
         profiles = list_builtin_profiles()
         for name in profiles:
             load_profile(name)
+        statuses = {name: load_profile(name).validation_status for name in profiles}
+        bounded = sorted(
+            name for name, status in statuses.items() if status == "bounded-smoke-tested"
+        )
+        unverified = sorted(
+            name for name, status in statuses.items() if status == "migrated-unverified"
+        )
+        if len(bounded) != 18 or unverified != ["dcsm", "dod", "mass13", "wsc"]:
+            fail(
+                "profile evidence boundary changed without updating the release audit: "
+                f"bounded={len(bounded)}, migrated-unverified={unverified}",
+                errors,
+            )
         load_profile(ROOT / "examples" / "custom_dataset.yaml")
         pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
         version_match = re.search(r'^version\s*=\s*"([^"]+)"', pyproject, re.MULTILINE)
@@ -151,6 +177,31 @@ def main() -> int:
             )
         if 'name = "sleep-kit-psg"' not in pyproject:
             fail("distribution name is not sleep-kit-psg", errors)
+        if 'sleepkit-psg = "sleep_kit.cli:main"' not in pyproject:
+            fail("canonical sleepkit-psg entry point is missing", errors)
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        readme_zh = (ROOT / "README.zh-CN.md").read_text(encoding="utf-8")
+        for name, text in (("README.md", readme), ("README.zh-CN.md", readme_zh)):
+            if "<img" in text or 'align="center"' in text:
+                fail(f"{name} contains centered or embedded hero imagery", errors)
+            if "sleepkit-psg demo --output sleepkit-demo" not in text:
+                fail(f"{name} does not contain the installed demo command", errors)
+            if "migrated-unverified" not in text or "18" not in text:
+                fail(f"{name} does not state the bounded profile evidence", errors)
+        cli_source = (SRC / "sleep_kit" / "cli.py").read_text(encoding="utf-8")
+        if "logging.basicConfig" in cli_source:
+            fail("CLI must not reconfigure the host root logger", errors)
+        release_workflow = (ROOT / ".github" / "workflows" / "release.yml").read_text(
+            encoding="utf-8"
+        )
+        for required in (
+            "environment:\n      name: pypi",
+            "id-token: write",
+            "pypa/gh-action-pypi-publish@",
+            "release-distributions",
+        ):
+            if required not in release_workflow:
+                fail(f"release workflow is missing {required!r}", errors)
         citation = (ROOT / "CITATION.cff").read_text(encoding="utf-8")
         if f"version: {__version__}" not in citation:
             fail("CITATION.cff version does not match the package", errors)

@@ -2,6 +2,8 @@ name: CI
 
 on:
   push:
+    branches:
+      - '**'
   pull_request:
 
 permissions:
@@ -9,15 +11,32 @@ permissions:
 
 jobs:
   test:
+    name: ${{ matrix.os }} / Python ${{ matrix.python-version }}
     strategy:
+      fail-fast: false
       matrix:
-        python-version: ['3.10', '3.12']
-    runs-on: ubuntu-latest
+        os: [ubuntu-latest, windows-latest]
+        python-version: ['3.10', '3.11', '3.12', '3.13', '3.14']
+    runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7
         with:
           python-version: ${{ matrix.python-version }}
+          cache: pip
+      - run: python -m pip install --upgrade pip
+      - run: python -m pip install -e '.[dev]'
+      - run: python -m unittest discover -s tests -v
+      - run: python scripts/verify_examples.py
+      - run: sleepkit-psg demo --output "${{ runner.temp }}/sleepkit-demo"
+
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7
+        with:
+          python-version: '3.14'
           cache: pip
       - run: python -m pip install --upgrade pip
       - run: python -m pip install -e '.[dev]'
@@ -25,8 +44,26 @@ jobs:
       - run: ruff check --no-cache .
       - run: mypy --no-incremental --cache-dir=/tmp/sleepkit-mypy-cache
       - run: python scripts/release_check.py
-      - run: sleepkit-psg --version
-      - run: sleepkit-psg profiles --json
+      - run: python scripts/check_links.py --external
+
+  build:
+    needs: [test, quality]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7
+        with:
+          python-version: '3.14'
+          cache: pip
+      - run: python -m pip install --upgrade pip
+      - run: python -m pip install build check-wheel-contents twine
       - run: python -m build
-      - run: twine check dist/*
+      - run: python -m twine check dist/*
       - run: check-wheel-contents dist/*.whl
+      - run: python scripts/audit_artifacts.py dist
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: distributions
+          path: dist/*
+          if-no-files-found: error
+          compression-level: 0

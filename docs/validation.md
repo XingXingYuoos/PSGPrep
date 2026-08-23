@@ -1,6 +1,8 @@
-# Validation and release audit
+# Validation and release evidence
 
-## Local checks
+## Local software gate
+
+Run these commands from a clean candidate checkout with its development dependencies installed:
 
 ```bash
 ruff format --no-cache --check .
@@ -9,22 +11,37 @@ mypy --no-incremental --cache-dir=/tmp/sleepkit-mypy-cache
 python -m unittest discover -s tests -v
 python scripts/verify_examples.py
 python scripts/release_check.py
-python -m build
-twine check dist/*
-check-wheel-contents dist/*.whl
+python scripts/check_links.py --external
+python -m build --outdir candidate-dist
+python -m twine check candidate-dist/*
+check-wheel-contents candidate-dist/*.whl
+python scripts/audit_artifacts.py candidate-dist
 ```
 
-The release check performs:
+`release_check.py` performs source syntax, privacy, generated-file, required-file, version, profile, unit-test, and executable-example checks. It does not claim to run Ruff or Mypy itself; those remain explicit commands.
 
-- Python formatting, linting, and static type checks;
-- Python syntax compilation without generating bytecode;
-- safe loading and schema validation of every built-in profile and example profile;
-- all `unittest` tests, including a synthetic end-to-end pipeline;
-- scans for bytecode, editor state, build products, raw-data extensions, private-network paths, common local absolute paths, and dynamic `eval` use;
-- executable README API/CLI examples;
-- required release-file and version-consistency checks.
+`audit_artifacts.py` requires exactly the candidate wheel and sdist. It rejects unsafe member paths, links, caches, raw PSG/NumPy data, credential patterns, personal absolute paths, and files over 5 MiB. It also compares runtime files in the wheel with `src/` byte for byte and requires all 22 profile YAML files plus the installed demo module.
 
-`python -m build` then verifies the source distribution and wheel. Inspect both archives before release.
+## Clean-wheel install
+
+Create another virtual environment outside the repository and install the exact wheel, not the source tree:
+
+```bash
+python -m venv /tmp/sleepkit-wheel-check
+/tmp/sleepkit-wheel-check/bin/python -m pip install candidate-dist/sleep_kit_psg-2.1.1-py3-none-any.whl
+cd /tmp
+/tmp/sleepkit-wheel-check/bin/sleepkit-psg demo --output wheel-demo
+/tmp/sleepkit-wheel-check/bin/python /path/to/checkout/examples/load_sequences.py wheel-demo --batch-size 1
+/tmp/sleepkit-wheel-check/bin/python -m pip check
+```
+
+Use the equivalent `Scripts` paths on Windows. Confirm `sleep_kit.__file__` resolves under that environment's `site-packages`, `importlib.metadata.version("sleep-kit-psg")` is `2.1.1`, all profiles load, and the compatibility entry points show deprecation warnings.
+
+## CI matrix
+
+The candidate workflow declares CPython 3.10, 3.11, 3.12, 3.13, and 3.14 on GitHub-hosted Ubuntu and Windows. Each combination runs unit tests, executable examples, and the installed demo. A separate job runs Ruff, Mypy, the release audit, external link checks, PEP 517 build, Twine metadata checks, wheel-content checks, and the artifact audit.
+
+Workflow configuration is not test evidence. A version/operating-system pair becomes release evidence only after the remote job passes at the reviewed commit and tag.
 
 ## Output validation
 
@@ -32,18 +49,14 @@ The release check performs:
 sleepkit-psg validate --output-root <run>
 ```
 
-The validator opens NPZ files with `allow_pickle=False` and checks array ranks, dtype, epoch alignment, channel metadata, finite values, label domain, and JSON metadata.
+The validator opens NPZ files with `allow_pickle=False` and checks array ranks, dtype, epoch alignment, channel metadata, finite values, label domain, and JSON metadata. It reports all readable failures and returns exit `1` for an invalid run.
 
-This does not replace scientific validation. Also inspect:
+## Real-data evidence
 
-- representative raw and processed traces;
-- channel polarity and reference operations;
-- spectra before/after filters;
-- label histograms and hypnograms;
-- UNKNOWN and dropped-sequence counts;
-- per-dataset and per-centre failures;
-- participant-level split integrity.
+The 2.1.1 candidate reran one public Sleep-EDF cassette record, `SC4001`, through download, pairing, preprocessing, and validation. It produced 841 epochs and 42 sequences with no unmatched files or structural errors. See the [executed tutorial](tutorial_sleep_edf.md).
 
-## Release boundary
+Historical evidence for the other bounded profiles remains one deterministically selected real record per profile from the 2026-08-17 audit. It was not a full-dataset run. Exactly 18 profiles are `bounded-smoke-tested`; `dcsm`, `dod`, `mass13`, and `wsc` remain `migrated-unverified`.
 
-A green software audit means the package is internally consistent. It does not certify data-use permission, ethics approval, dataset completeness, scoring quality, clinical-variable definitions, or model validity.
+## What a green gate does not prove
+
+Software checks do not establish data-use permission, ethics approval, complete cohort pairing, montage correctness, annotation quality, clinical validity, model accuracy, or leakage-free subject splits. A study still needs representative waveform and spectral review, hypnogram comparison, channel/reference confirmation, failure accounting, and participant-level partition checks.

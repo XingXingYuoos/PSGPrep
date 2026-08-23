@@ -6,11 +6,14 @@ import argparse
 import json
 import logging
 import sys
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 from . import __version__
 from .api import preprocess, scan
 from .config import list_builtin_profiles, load_profile, profile_as_dict
+from .demo import run_demo
 from .errors import SleepKitError
 from .outputs import atomic_jsonl, validate_output
 
@@ -18,7 +21,7 @@ from .outputs import atomic_jsonl, validate_output
 def _parser(*, prog: str = "sleepkit-psg") -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog=prog,
-        description="Config-driven, auditable PSG sleep-staging preprocessing.",
+        description="Prepare PSG recordings and hypnograms as checked sleep-staging arrays.",
     )
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -28,6 +31,11 @@ def _parser(*, prog: str = "sleepkit-psg") -> argparse.ArgumentParser:
 
     show = commands.add_parser("show-profile", help="print a validated profile as JSON")
     show.add_argument("profile", help="built-in profile name or YAML path")
+
+    demo = commands.add_parser(
+        "demo", help="run a deterministic synthetic PSG example without network access"
+    )
+    demo.add_argument("--output", required=True, type=Path, help="dedicated empty output directory")
 
     scan_parser = commands.add_parser(
         "scan", help="discover and pair source files without reading signals"
@@ -108,18 +116,35 @@ def _parser(*, prog: str = "sleepkit-psg") -> argparse.ArgumentParser:
     return parser
 
 
-def _configure_logging(level: str, log_file: Path | None) -> None:
+@contextmanager
+def _configured_logging(level: str, log_file: Path | None) -> Iterator[None]:
+    """Configure package logging for one CLI call and restore prior state."""
+
+    logger = logging.getLogger("sleep_kit")
+    previous_level = logger.level
+    previous_propagate = logger.propagate
+    previous_disabled = logger.disabled
     handlers: list[logging.Handler] = [logging.StreamHandler()]
-    if log_file is not None:
-        log_file = log_file.expanduser().resolve()
-        log_file.parent.mkdir(parents=True, exist_ok=True)
-        handlers.append(logging.FileHandler(log_file, mode="a", encoding="utf-8"))
-    logging.basicConfig(
-        level=getattr(logging, level),
-        format="%(asctime)s %(levelname)s %(name)s: %(message)s",
-        handlers=handlers,
-        force=True,
-    )
+    try:
+        if log_file is not None:
+            log_file = log_file.expanduser().resolve()
+            log_file.parent.mkdir(parents=True, exist_ok=True)
+            handlers.append(logging.FileHandler(log_file, mode="a", encoding="utf-8"))
+        formatter = logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s")
+        for handler in handlers:
+            handler.setFormatter(formatter)
+            logger.addHandler(handler)
+        logger.setLevel(getattr(logging, level))
+        logger.propagate = False
+        logger.disabled = False
+        yield
+    finally:
+        for handler in handlers:
+            logger.removeHandler(handler)
+            handler.close()
+        logger.setLevel(previous_level)
+        logger.propagate = previous_propagate
+        logger.disabled = previous_disabled
 
 
 def _scan(args: argparse.Namespace) -> int:
@@ -189,6 +214,17 @@ def main(argv: list[str] | None = None, *, prog: str = "sleepkit-psg") -> int:
                 )
             )
             return 0
+        if args.command == "demo":
+            summary, validation = run_demo(args.output)
+            demo_result = {
+                "output": str(args.output),
+                "processed_records": summary.processed_records,
+                "total_epochs": summary.total_epochs,
+                "total_sequences": summary.total_sequences,
+                "valid": validation.valid,
+            }
+            print(json.dumps(demo_result, ensure_ascii=False, indent=2, sort_keys=True))
+            return 0 if summary.succeeded and validation.valid else 1
         if args.command == "scan":
             return _scan(args)
         if args.command == "preprocess":
@@ -204,31 +240,35 @@ def main(argv: list[str] | None = None, *, prog: str = "sleepkit-psg") -> int:
                 output_path = args.output_root.expanduser().resolve()
                 if log_path == output_path or log_path.is_relative_to(output_path):
                     parser.error("--log-file must be outside --output-root")
-            _configure_logging(args.log_level, args.log_file)
-            summary = preprocess(
-                args.profile,
-                args.input_root,
-                args.output_root,
-                annotation_root=args.annotation_root,
-                channels=args.channels,
-                target_sfreq=args.target_sfreq,
-                normalization=args.normalization,
-                sequence_length=args.sequence_length,
-                output_format=args.output_format,
-                workers=args.workers,
-                limit=args.limit,
-                overwrite=args.overwrite,
-                fail_fast=args.fail_fast,
-                hash_ids=args.hash_ids,
-                hash_salt=salt,
-                require_complete_pairing=args.require_complete_pairing,
-            )
+            with _configured_logging(args.log_level, args.log_file):
+                summary = preprocess(
+                    args.profile,
+                    args.input_root,
+                    args.output_root,
+                    annotation_root=args.annotation_root,
+                    channels=args.channels,
+                    target_sfreq=args.target_sfreq,
+                    normalization=args.normalization,
+                    sequence_length=args.sequence_length,
+                    output_format=args.output_format,
+                    workers=args.workers,
+                    limit=args.limit,
+                    overwrite=args.overwrite,
+                    fail_fast=args.fail_fast,
+                    hash_ids=args.hash_ids,
+                    hash_salt=salt,
+                    require_complete_pairing=args.require_complete_pairing,
+                )
             print(json.dumps(summary.as_dict(), ensure_ascii=False, indent=2, sort_keys=True))
             return 0 if summary.succeeded else 1
         if args.command == "validate":
-            result = validate_output(args.output_root)
-            print(json.dumps(result.as_dict(), ensure_ascii=False, indent=2, sort_keys=True))
-            return 0 if result.valid else 1
+            validation_report = validate_output(args.output_root)
+            print(
+                json.dumps(
+                    validation_report.as_dict(), ensure_ascii=False, indent=2, sort_keys=True
+                )
+            )
+            return 0 if validation_report.valid else 1
     except (SleepKitError, OSError) as exc:
         print(f"{prog}: error: {exc}", file=sys.stderr)
         return 2

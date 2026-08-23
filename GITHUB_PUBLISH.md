@@ -1,44 +1,47 @@
-# Release checklist
+# Release 2.1.1
 
-This repository publishes the existing `sleep-kit-psg` PyPI project from the `lijinyang439-arch/PSGPrep` GitHub repository. Do not create another similarly named PyPI project and do not reuse a version that already exists on either service.
+This repository publishes the existing `sleep-kit-psg` project. The release workflow uses PyPI Trusted Publishing; it contains no PyPI token and builds distributions once.
+
+## One-time settings
+
+Complete the protected GitHub environment and PyPI publisher fields in [docs/repository_settings.md](docs/repository_settings.md). The workflow identity must be owner `lijinyang439-arch`, repository `PSGPrep`, workflow `release.yml`, and environment `pypi`.
 
 ## Identity gate
 
-Immediately before every commit, push, tag, GitHub Release, or PyPI upload, verify:
+Immediately before a commit, push, tag, or release, run:
 
 ```bash
-pwd
+pwd -P
 git status --short --branch
 git branch --show-current
 git remote -v
 python -c 'import pathlib, tomllib; p=tomllib.loads(pathlib.Path("pyproject.toml").read_text()); print(p["project"]["name"], p["project"]["version"])'
 ```
 
-Expected release identity:
+For this candidate the expected values are:
 
-- directory: the repository root containing this `pyproject.toml`
-- branch: `main`
-- remote: `https://github.com/lijinyang439-arch/PSGPrep.git`
-- distribution: `sleep-kit-psg`
-- version: `2.1.0`
-- tag: `v2.1.0`
-- PyPI project: `https://pypi.org/project/sleep-kit-psg/`
+- repository root: the reviewed checkout returned by `git rev-parse --show-toplevel`;
+- branch: `main`;
+- remote: `https://github.com/lijinyang439-arch/PSGPrep.git`;
+- distribution: `sleep-kit-psg`;
+- version: `2.1.1`;
+- tag: `v2.1.1`.
 
-Stop the corresponding external operation if any value differs.
+Stop before the external operation if any identity differs. Never reuse an existing version or create a similar PyPI project.
 
-## Verification gate
+## Local gate
 
-Run the commands in [CONTRIBUTING.md](CONTRIBUTING.md), inspect both archives, and install the wheel in a newly created virtual environment outside the source tree. Verify imports, `importlib.metadata.version("sleep-kit-psg")`, the README synthetic example, `sleepkit-psg --help`, all CLI workflows, and the deprecated compatibility entry points.
+Run every command in [docs/validation.md](docs/validation.md). Build into a new empty directory, audit exactly one wheel and one sdist, and install the wheel in a new virtual environment outside the checkout. Confirm imports come from `site-packages`, then run the README demo and downstream loader from outside the source directory.
 
-If this release was assembled from a separate read-only source checkout, confirm that checkout remains clean as a separate local gate.
+## Publication gate
 
-## Publication order
+1. Review the complete diff and update `VALIDATION_REPORT.md` with only actual results.
+2. Commit on `main` and push only after explicit maintainer confirmation.
+3. Wait for all Ubuntu/Windows and Python-version CI jobs to pass.
+4. Create and push annotated tag `v2.1.1` at the reviewed commit only after explicit confirmation.
+5. The tag starts `release.yml`. Its verification matrix must pass before the build job runs.
+6. The build job creates wheel and sdist once, checks them, and stores one Actions artifact.
+7. The GitHub Release job attaches those exact files. Only then may the protected `pypi` job publish the same artifact with OIDC.
+8. Compare GitHub and PyPI filenames, sizes, and SHA-256 values, then install `sleep-kit-psg==2.1.1` from PyPI in another clean environment.
 
-1. Commit the verified source on `main`.
-2. Push `main` and confirm remote CI succeeds.
-3. Create and push annotated tag `v2.1.0` at that exact commit.
-4. Create one GitHub Release from the tag and attach the verified wheel and sdist.
-5. Run `twine check dist/*` again and upload exactly those artifacts to the existing PyPI project.
-6. Query GitHub and PyPI independently to confirm the published tag, hashes, metadata, and links.
-
-Never rebuild between GitHub and PyPI publication: both services must receive byte-identical verified artifacts.
+Do not rebuild between publication targets. Do not enable `skip-existing`; a duplicate version should fail visibly.

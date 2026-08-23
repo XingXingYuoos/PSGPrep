@@ -3,6 +3,8 @@ from __future__ import annotations
 import importlib
 import io
 import json
+import logging
+import shutil
 import sys
 import tempfile
 import unittest
@@ -42,7 +44,7 @@ class CliTests(unittest.TestCase):
         self.assertTrue(callable(sleep_kit.run_pipeline))
         self.assertTrue(callable(sleep_kit.preprocess))
         self.assertTrue(callable(sleep_kit.scan))
-        self.assertEqual(sleep_kit.__version__, "2.1.0")
+        self.assertEqual(sleep_kit.__version__, "2.1.1")
 
     def test_profiles_json(self) -> None:
         output = io.StringIO()
@@ -60,7 +62,8 @@ class CliTests(unittest.TestCase):
             root = Path(folder)
             source = root / "source"
             output = root / "output"
-            log_file = root / "run.log"
+            log_dir = root / "logs"
+            log_file = log_dir / "run.log"
             source.mkdir()
             _write_record(source)
             stdout = io.StringIO()
@@ -82,12 +85,122 @@ class CliTests(unittest.TestCase):
             self.assertEqual(code, 0, stderr.getvalue())
             self.assertEqual(json.loads(stdout.getvalue())["processed_records"], 1)
             self.assertIn("Finished profile", log_file.read_text(encoding="utf-8"))
+            log_file.unlink()
+            log_dir.rmdir()
 
             stdout = io.StringIO()
             with redirect_stdout(stdout):
                 code = main(["validate", "--output-root", str(output)])
             self.assertEqual(code, 0)
             self.assertTrue(json.loads(stdout.getvalue())["valid"])
+
+    def test_preprocess_restores_logging_state(self) -> None:
+        project = Path(__file__).parents[1]
+        profile = project / "examples" / "custom_dataset.yaml"
+        root_logger = logging.getLogger()
+        package_logger = logging.getLogger("sleep_kit")
+        root_state = (tuple(root_logger.handlers), root_logger.level, root_logger.disabled)
+        package_state = (
+            tuple(package_logger.handlers),
+            package_logger.level,
+            package_logger.propagate,
+            package_logger.disabled,
+        )
+        sentinel = logging.NullHandler()
+        package_logger.addHandler(sentinel)
+        package_logger.setLevel(logging.ERROR)
+        package_logger.propagate = True
+        package_logger.disabled = False
+        expected_package_state = (
+            tuple(package_logger.handlers),
+            package_logger.level,
+            package_logger.propagate,
+            package_logger.disabled,
+        )
+        try:
+            with tempfile.TemporaryDirectory() as folder:
+                root = Path(folder)
+                source = root / "source"
+                source.mkdir()
+                _write_record(source)
+                with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+                    code = main(
+                        [
+                            "preprocess",
+                            "--profile",
+                            str(profile),
+                            "--input-root",
+                            str(source),
+                            "--output-root",
+                            str(root / "output"),
+                            "--log-file",
+                            str(root / "run.log"),
+                        ]
+                    )
+            self.assertEqual(code, 0)
+            self.assertEqual(
+                (tuple(root_logger.handlers), root_logger.level, root_logger.disabled), root_state
+            )
+            self.assertEqual(
+                (
+                    tuple(package_logger.handlers),
+                    package_logger.level,
+                    package_logger.propagate,
+                    package_logger.disabled,
+                ),
+                expected_package_state,
+            )
+        finally:
+            package_logger.removeHandler(sentinel)
+            package_logger.setLevel(package_state[1])
+            package_logger.propagate = package_state[2]
+            package_logger.disabled = package_state[3]
+
+    def test_demo_is_offline_and_valid(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            output_root = Path(folder) / "demo-output"
+            stdout = io.StringIO()
+            with redirect_stdout(stdout):
+                code = main(["demo", "--output", str(output_root)])
+            result = json.loads(stdout.getvalue())
+            self.assertEqual(code, 0)
+            self.assertEqual(result["processed_records"], 1)
+            self.assertEqual(result["total_epochs"], 20)
+            self.assertEqual(result["total_sequences"], 1)
+            self.assertTrue(result["valid"])
+            self.assertTrue((output_root / "records" / "DEMO01.npz").is_file())
+
+    @unittest.skipUnless(sys.platform == "win32", "Windows file-lock regression")
+    def test_windows_log_directory_can_be_removed_immediately(self) -> None:
+        project = Path(__file__).parents[1]
+        profile = project / "examples" / "custom_dataset.yaml"
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            source = root / "source"
+            output = root / "output"
+            log_dir = root / "logs"
+            log_file = log_dir / "run.log"
+            source.mkdir()
+            _write_record(source)
+            with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+                code = main(
+                    [
+                        "preprocess",
+                        "--profile",
+                        str(profile),
+                        "--input-root",
+                        str(source),
+                        "--output-root",
+                        str(output),
+                        "--log-file",
+                        str(log_file),
+                    ]
+                )
+            self.assertEqual(code, 0)
+            log_file.unlink()
+            log_dir.rmdir()
+            shutil.rmtree(output)
+            shutil.rmtree(source)
 
     def test_configuration_error_returns_two(self) -> None:
         stderr = io.StringIO()

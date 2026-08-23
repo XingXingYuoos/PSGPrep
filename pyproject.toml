@@ -4,14 +4,25 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "sleep-kit-psg"
-version = "2.1.0"
-description = "Config-driven, auditable preprocessing for sleep-staging PSG datasets"
+version = "2.1.1"
+description = "Prepare PSG recordings and hypnograms for reproducible sleep-staging research"
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.10,<3.15"
 license = "Apache-2.0"
 license-files = ["LICENSE", "NOTICE"]
 authors = [{name = "Li Jinyang", email = "jinyang03702@163.com"}]
-keywords = ["polysomnography", "sleep staging", "EDF", "PSG", "preprocessing", "reproducibility"]
+keywords = [
+  "polysomnography",
+  "PSG",
+  "EDF",
+  "sleep staging",
+  "hypnogram",
+  "EEG",
+  "MNE",
+  "NSRR",
+  "dataset preparation",
+  "reproducibility",
+]
 classifiers = [
   "Development Status :: 4 - Beta",
   "Intended Audience :: Science/Research",
@@ -20,6 +31,8 @@ classifiers = [
   "Programming Language :: Python :: 3.10",
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
   "Topic :: Scientific/Engineering :: Medical Science Apps.",
 ]
 dependencies = [
@@ -38,6 +51,7 @@ dev = [
   "mypy>=1.11",
   "ruff>=0.9",
   "twine>=6.0",
+  "tomli>=2.0; python_version < '3.11'",
   "types-PyYAML>=6.0",
 ]
 
@@ -52,6 +66,8 @@ Repository = "https://github.com/lijinyang439-arch/PSGPrep"
 Documentation = "https://github.com/lijinyang439-arch/PSGPrep#readme"
 Issues = "https://github.com/lijinyang439-arch/PSGPrep/issues"
 PyPI = "https://pypi.org/project/sleep-kit-psg/"
+Tutorial = "https://github.com/lijinyang439-arch/PSGPrep/blob/main/docs/tutorial_sleep_edf.md"
+Validation = "https://github.com/lijinyang439-arch/PSGPrep/blob/main/VALIDATION_REPORT.md"
 
 [tool.setuptools]
 package-dir = {"" = "src"}

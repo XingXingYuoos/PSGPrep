@@ -55,6 +55,27 @@ def main() -> int:
             ],
             environment,
         )
+        demo = _run(
+            [
+                sys.executable,
+                "-m",
+                "sleep_kit",
+                "demo",
+                "--output",
+                str(root / "installed-demo-output"),
+            ],
+            environment,
+        )
+        loader = _run(
+            [
+                sys.executable,
+                str(ROOT / "examples" / "load_sequences.py"),
+                str(root / "installed-demo-output"),
+                "--batch-size",
+                "1",
+            ],
+            environment,
+        )
         input_root = root / "input"
         input_root.mkdir()
         _write_example(input_root)
@@ -97,7 +118,16 @@ def main() -> int:
         raise RuntimeError("README preprocess example did not process exactly one record")
     if validation.get("valid") is not True:
         raise RuntimeError("README validation example did not produce valid artifacts")
-    print(json.dumps({"valid": True, "workflows": ["python-api", "cli"]}, indent=2))
+    if demo.get("valid") is not True or demo.get("total_epochs") != 20:
+        raise RuntimeError("Installed offline demo did not produce 20 valid epochs")
+    if loader.get("sequences") != 1 or loader.get("x_dtype") != "float32":
+        raise RuntimeError("Downstream sequence loader did not read the demo artifact")
+    print(
+        json.dumps(
+            {"valid": True, "workflows": ["python-api", "cli", "demo", "loader"]},
+            indent=2,
+        )
+    )
     return 0
 
 

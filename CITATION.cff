@@ -1,11 +1,25 @@
 cff-version: 1.2.0
-message: "If you use SleepKit PSG, cite this software and the original dataset(s)."
-title: "SleepKit PSG: Auditable preprocessing for polysomnography sleep staging"
+message: "If you use SleepKit PSG, cite this software and each source dataset."
+title: "SleepKit PSG: PSG and hypnogram preparation for sleep-staging research"
 type: software
-version: 2.1.0
+version: 2.1.1
 date-released: 2026-08-23
+abstract: >-
+  SleepKit PSG prepares polysomnography recordings and scored hypnograms as
+  validated NumPy arrays with explicit dataset profiles, quality control, and
+  provenance.
 authors:
   - family-names: "Li"
     given-names: "Jinyang"
+    # TODO(user): add this author's ORCID only after the owner provides it.
 repository-code: "https://github.com/lijinyang439-arch/PSGPrep"
+repository-artifact: "https://pypi.org/project/sleep-kit-psg/"
 license: Apache-2.0
+keywords:
+  - polysomnography
+  - sleep staging
+  - hypnogram
+  - EEG
+  - dataset preparation
+# TODO(user): add the Zenodo DOI under identifiers after it is minted.
+# TODO(user): add url after a stable documentation site is deployed.

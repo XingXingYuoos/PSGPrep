@@ -1,6 +1,6 @@
-"""Auditable polysomnography preprocessing for sleep-staging workflows."""
+"""Prepare polysomnography recordings and hypnograms for sleep staging."""
 
-__version__ = "2.1.0"
+__version__ = "2.1.1"
 
 from .api import fast_preprocess, list_profiles, preprocess, scan
 from .config import list_builtin_profiles, load_profile

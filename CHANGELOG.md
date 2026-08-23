@@ -2,22 +2,45 @@
 
 All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.1.1] - 2026-08-23
+
+### Added
+
+- Installed `sleepkit-psg demo --output <dir>` workflow with deterministic synthetic EEG/EOG input, no network use, and independent output validation.
+- Windows regression coverage that removes a CLI log file and its directory immediately after `main()` returns.
+- Python 3.10 through 3.14 CI matrices on Ubuntu and Windows.
+- Tag-only release workflow using one verified build artifact for GitHub Release and PyPI Trusted Publishing through a protected `pypi` environment.
+- Executed public Sleep-EDF tutorial, bounded downstream NumPy loader, reproducible synthetic throughput benchmark, archive audit, and link checker.
+- Local drafts for Discussions, good-first-issues, release articles, announcements, and research-software archiving.
+
+### Changed
+
+- Scoped CLI logging to the `sleep_kit` logger for one invocation, restoring its prior state without reconfiguring the host root logger.
+- Reworked English and Chinese README files as separate adoption guides and moved reference material into task-focused documentation.
+- Standardized product copy on SleepKit PSG, distribution `sleep-kit-psg`, import `sleep_kit`, and command `sleepkit-psg`.
+- Bounded interpreter metadata to tested CPython 3.10 through 3.14 and expanded search metadata for PSG, EDF, hypnograms, EEG, MNE, NSRR, dataset preparation, and reproducibility.
+
+### Fixed
+
+- Closed only CLI-created logging handlers before returning, releasing Windows file handles while preserving handlers owned by embedding applications.
+- Documented the exact validation boundary: 18 profiles have one-record smoke evidence and four remain `migrated-unverified`.
+
 ## [2.1.0] - 2026-08-23
 
 ### Added
 
 - Workflow-oriented `sleep_kit.preprocess`, `scan`, `list_profiles`, and typed report APIs.
 - Canonical `sleepkit-psg` CLI with explicit logging, target-rate override, JSON output, and stable exit codes.
-- Safe transitional wrappers for SleepKit PSG 1.x (`fast_preprocess`, `sleepkit-process`) and PSGPrep 2.0 (`psgprep`).
+- Transitional wrappers for SleepKit PSG 1.x (`fast_preprocess`, `sleepkit-process`) and the deprecated `psgprep` namespace and command.
 - Tests for public API path types, parameter errors, output ownership, channel order, sampling-rate overrides, parallel batch failures, compatibility imports, CLI execution, and corrupt outputs.
 - Executable synthetic quickstart and automated README workflow verification.
 
 ### Changed
 
-- Consolidated PSGPrep into the existing `sleep-kit-psg` PyPI project and canonical `sleep_kit` namespace.
+- Consolidated the 2.0 predecessor into the existing `sleep-kit-psg` PyPI project and canonical `sleep_kit` namespace.
 - Preserved user-requested channel order and included target sampling frequency in the processing-contract hash.
 - Reworked metadata, dependency extras, bilingual documentation, migration guidance, CI, and release checks for the `2.1.0` product release.
-- Returned typed `RunSummary` and `ValidationReport` objects while retaining mapping-style access used by PSGPrep 2.0.
+- Returned typed `RunSummary` and `ValidationReport` objects while retaining the 2.0 mapping-style access.
 
 ### Fixed
 
