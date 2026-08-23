@@ -1,10 +1,11 @@
 cff-version: 1.2.0
-message: "If you use PSGPrep, please cite this software and the original dataset(s)."
-title: "PSGPrep: Config-driven preprocessing for polysomnography sleep staging"
+message: "If you use SleepKit PSG, cite this software and the original dataset(s)."
+title: "SleepKit PSG: Auditable preprocessing for polysomnography sleep staging"
 type: software
-version: 2.0.0
-date-released: 2026-08-17
+version: 2.1.0
+date-released: 2026-08-23
 authors:
-  - name: "星星鱼"
+  - family-names: "Li"
+    given-names: "Jinyang"
 repository-code: "https://github.com/lijinyang439-arch/PSGPrep"
 license: Apache-2.0

@@ -1,132 +1,166 @@
 <p align="center">
-  <img src="assets/psgprep-social-preview.svg" width="100%" alt="PSGPrep — auditable PSG preprocessing for reproducible sleep-staging research">
+  <img src="https://raw.githubusercontent.com/lijinyang439-arch/PSGPrep/main/assets/sleepkit-psg-social-preview.png" width="100%" alt="SleepKit PSG: auditable PSG preprocessing for sleep-staging research">
 </p>
 
-<h1 align="center">PSGPrep</h1>
+<h1 align="center">SleepKit PSG</h1>
 
-<p align="center"><strong>One pipeline for reproducible PSG sleep-staging data preparation.</strong></p>
+<p align="center"><strong>Prepare heterogeneous polysomnography data with an explicit, reproducible contract.</strong></p>
 
 <p align="center">
+  <a href="https://pypi.org/project/sleep-kit-psg/"><img alt="PyPI" src="https://img.shields.io/pypi/v/sleep-kit-psg.svg"></a>
   <a href="https://github.com/lijinyang439-arch/PSGPrep/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/lijinyang439-arch/PSGPrep/actions/workflows/ci.yml/badge.svg"></a>
-  <img alt="Python 3.10+" src="https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&amp;logoColor=white">
-  <img alt="22 dataset profiles" src="https://img.shields.io/badge/dataset_profiles-22-16A085">
-  <a href="LICENSE"><img alt="Apache-2.0 license" src="https://img.shields.io/badge/license-Apache--2.0-blue.svg"></a>
+  <img alt="Python 3.10+" src="https://img.shields.io/badge/Python-3.10%2B-3776AB">
+  <a href="https://github.com/lijinyang439-arch/PSGPrep/blob/main/LICENSE"><img alt="Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-blue.svg"></a>
 </p>
 
 <p align="center">
-  <a href="#quick-start">Quick start</a> ·
-  <a href="docs/dataset_profiles.md">Dataset profiles</a> ·
-  <a href="docs/output_format.md">Output contract</a> ·
-  <a href="VALIDATION_REPORT.md">Validation evidence</a> ·
-  <a href="README_zh.md">简体中文</a>
+  <a href="https://github.com/lijinyang439-arch/PSGPrep/blob/main/README.zh-CN.md">简体中文</a> ·
+  <a href="https://github.com/lijinyang439-arch/PSGPrep/blob/main/MIGRATION.md">Migration</a> ·
+  <a href="https://github.com/lijinyang439-arch/PSGPrep/blob/main/docs/dataset_profiles.md">Dataset profiles</a> ·
+  <a href="https://github.com/lijinyang439-arch/PSGPrep/blob/main/docs/output_format.md">Output contract</a>
 </p>
 
-PSGPrep turns heterogeneous polysomnography recordings and sleep-stage annotations into consistent arrays with an explicit, reviewable processing contract. Dataset assumptions live in versioned YAML profiles; pairing, channel mapping, alignment, QC, and provenance run through one reusable CLI and Python API.
+SleepKit PSG converts PSG recordings and sleep-stage annotations into consistent NumPy arrays for research and model development. Dataset assumptions live in validated YAML profiles; discovery, pairing, channel derivation, filtering, resampling, alignment, quality control, and provenance use the same Python API and CLI.
 
-It is a ground-up engineering rewrite of [PSG_data_prepare](https://github.com/XingXingYuoos/PSG_data_prepare). If PSGPrep saves you from maintaining another dataset-specific preprocessing script, consider giving the project a ⭐ so other sleep researchers can find it.
-
-## Why PSGPrep?
-
-| Common failure mode | PSGPrep's contract |
-|---|---|
-| Paths, channels, and label rules are buried in one-off scripts | **22 versioned YAML profiles** make dataset assumptions inspectable |
-| Signal and annotation files are paired by list order | **Deterministic IDs and regex pairing** expose every unmatched file |
-| Preprocessing choices disappear after arrays are saved | **Manifest, QC, provenance, and a contract hash** travel with each run |
-| Errors are skipped and datasets appear cleaner than they are | **Per-record errors and strict validation** keep failures visible |
-| Private source locations leak into shared outputs | **Relative paths and optional HMAC IDs** reduce disclosure risk |
-
-The pipeline covers filtering, resampling, 30-second epoching, label harmonization, alignment, normalization, sequence generation, atomic writes, and resumable execution. Eighteen profiles have bounded real-record smoke-test evidence; validation scope and limitations are recorded in [VALIDATION_REPORT.md](VALIDATION_REPORT.md).
+This is the maintained PyPI distribution of the PSGPrep engineering rewrite. Version 2.1 unifies the historical `sleep-kit-psg` package and PSGPrep 2.0 implementation under the canonical `sleep_kit` Python namespace.
 
 > [!IMPORTANT]
-> This repository contains software and dataset profiles only—no PSG recordings, annotations, credentials, or participant data. Dataset access agreements and citation requirements remain the user's responsibility.
+> SleepKit PSG is a research preprocessing tool, not a medical device or automated diagnostic system. It contains no PSG recordings, participant data, credentials, or dataset licenses.
+
+## Core capabilities
+
+- 22 packaged dataset profiles with explicit validation status.
+- Deterministic regular-expression pairing and subject grouping; unmatched files remain visible.
+- Auditable channel matching, reference subtraction, units, canonical sleep stages, and QC.
+- Configurable filtering, resampling, epoch alignment, normalization, and sequence generation.
+- Atomic NPZ/NPY writes, resumable records, per-record failure isolation, and validation.
+- Processing-contract hashes that prevent incompatible runs from sharing an output directory.
+- Optional HMAC pseudonymization of record and subject IDs.
+- Typed Python API and matching CLI with stable exit codes and structured JSON reports.
 
 ## Installation
 
-Python 3.10 or newer is required.
+Python 3.10 or newer is required. The base install includes NumPy, SciPy, MNE, and PyYAML so EDF workflows work immediately:
+
+```bash
+python -m pip install sleep-kit-psg
+```
+
+Install HDF5 support for DOD and PhysioNet 2018 profiles when needed:
+
+```bash
+python -m pip install 'sleep-kit-psg[hdf5]'
+```
+
+For development from this repository:
 
 ```bash
 git clone https://github.com/lijinyang439-arch/PSGPrep.git
 cd PSGPrep
-python -m pip install -e .
+python -m pip install -e '.[dev]'
 ```
 
-Install HDF5 support for DOD or PhysioNet 2018:
+## Minimal runnable example
+
+The repository includes a deterministic synthetic PSG record. This exercises the same public API, filtering, epoching, output, and validation path without downloading controlled data:
 
 ```bash
-python -m pip install -e '.[hdf5]'
+python examples/synthetic_quickstart.py --output ./demo-output
 ```
 
-## Quick start
+The command exits `0` only when preprocessing and artifact validation both pass. Remove or choose another output directory before rerunning because unrelated or differently configured output is never overwritten silently.
 
-List the packaged profiles and their validation status:
+## Typical CLI workflow
 
-```bash
-psgprep profiles
-psgprep show-profile shhs1
-```
-
-Scan file pairing without loading any signal:
+First inspect the packaged contract and scan pairing without reading signal samples:
 
 ```bash
-psgprep scan \
+sleepkit-psg profiles
+sleepkit-psg show-profile shhs1
+sleepkit-psg scan \
   --profile shhs1 \
   --input-root /path/to/shhs1/edfs \
   --annotation-root /path/to/shhs1/annotations \
   --details
 ```
 
-Add `--require-complete-pairing` when any unmatched file should fail the scan or preprocessing run. It is optional because several public snapshots legitimately contain annotation-only or signal-only files that must remain visible in the summary.
-
-Run preprocessing:
+Then process selected canonical channels and validate the result:
 
 ```bash
-psgprep preprocess \
+sleepkit-psg preprocess \
   --profile shhs1 \
   --input-root /path/to/shhs1/edfs \
   --annotation-root /path/to/shhs1/annotations \
-  --output-root outputs/shhs1 \
+  --output-root ./outputs/shhs1 \
+  --channels C4 E1 \
+  --target-sfreq 100 \
   --workers 4
+
+sleepkit-psg validate --output-root ./outputs/shhs1
 ```
 
-Validate generated record files:
+Use `--require-complete-pairing` when any unmatched source must fail the run. Use `--fail-fast` only with one worker. `--log-file` appends a log outside the output directory; progress always goes to standard error and the JSON result goes to standard output.
 
-```bash
-psgprep validate --output-root outputs/shhs1
-```
+Exit codes are consistent across commands:
 
-The same pipeline is available as a Python API:
+| Code | Meaning |
+|---:|---|
+| `0` | Command and all selected records/artifacts succeeded |
+| `1` | Scan was incomplete when required, or a record/artifact failed |
+| `2` | Invalid arguments, profile, paths, configuration, or I/O setup |
+
+## Python API
+
+The high-level API accepts both `str` and `pathlib.Path`:
 
 ```python
-from psgprep import RunOptions, load_profile, run_pipeline
+from pathlib import Path
 
-summary = run_pipeline(
-    load_profile("shhs1"),
-    signal_root="/path/to/shhs1/edfs",
-    annotation_root="/path/to/shhs1/annotations",
-    output_root="outputs/shhs1",
-    options=RunOptions(workers=4),
+from sleep_kit import preprocess, scan, validate_output
+
+pairing = scan(
+    "shhs1",
+    input_root=Path("/path/to/shhs1/edfs"),
+    annotation_root=Path("/path/to/shhs1/annotations"),
 )
+print(f"paired={len(pairing.records)} unmatched={len(pairing.unmatched_signals)}")
+
+summary = preprocess(
+    "shhs1",
+    input_root=Path("/path/to/shhs1/edfs"),
+    annotation_root=Path("/path/to/shhs1/annotations"),
+    output_root=Path("outputs/shhs1"),
+    channels=("C4", "E1"),
+    target_sfreq=100,
+    workers=4,
+)
+
+validation = validate_output("outputs/shhs1")
+if not summary.succeeded or not validation.valid:
+    raise RuntimeError((summary.as_dict(), validation.as_dict()))
 ```
 
-Use `--output-format both --normalization recording_zscore` when a downstream model needs the original project's 20-epoch NPY layout and whole-recording z-score behavior. These choices are explicit rather than hidden defaults.
+The main public surface is:
 
-## Scientific defaults
+- `list_profiles() -> tuple[str, ...]`
+- `load_profile(name_or_path) -> DatasetProfile`
+- `scan(profile, input_root, annotation_root=None) -> DiscoveryReport`
+- `preprocess(profile, input_root, output_root, **options) -> RunSummary`
+- `validate_output(output_root) -> ValidationReport`
 
-- Epoch duration: 30 seconds.
-- Target sampling rate: 100 Hz.
-- Canonical labels: `W=0`, `N1=1`, `N2=2`, `N3/N4=3`, `REM=4`, `UNKNOWN=5`.
-- EEG/EOG passband: 0.3–35 Hz unless a profile says otherwise.
-- Normalization: `none`. Model-specific normalization should not be silently baked into a shared dataset.
-- Leading and trailing UNKNOWN epochs: trimmed; internal UNKNOWN epochs remain in record NPZ files.
-- Sleep-EDF profiles additionally retain at most 30 minutes of Wake before the first and after the last sleep epoch.
-- Sequences: 20 epochs by default; sequences containing UNKNOWN are excluded by default.
-- Signal/label mismatch: strict and bounded unless a profile explicitly chooses truncation.
+`run_pipeline(..., options=RunOptions(...))` remains available for advanced and PSGPrep 2.0-compatible usage.
 
-Every setting is stored in `provenance.json`. Channel mappings and QC are stored per record in `manifest.jsonl` and in the record's `metadata_json`.
+## Inputs and supported scope
 
-An output directory is bound to a processing-contract hash. Reusing it with a different profile, normalization, channel selection, sequence layout, software version, or ID key is rejected; use a new output directory instead.
+Signal readers currently cover EDF/BDF/EDF-compatible REC through MNE, explicit NPZ contracts, MATLAB arrays used by PhysioNet 2018, and DOD HDF5. Annotation readers cover NSRR XML, EDF annotations, epoch text/tables, event tables, HDF5 hypnograms, and PhysioNet 2018 files.
 
-## Output contract
+Packaged profiles include ABC, CCSHS, CFS, DCSM, DOD, HMC, HomePAP, ISRUC, MASS (`mass13`), MESA, MNC, MrOS visits 1/2, NCHSDB, PhysioNet 2018, SHHS visits 1/2, Sleep-EDF cassette/telemetry, SOF, STAGES, and WSC. A profile marked `migrated-unverified` is a starting contract, not a claim that every dataset release or record has been validated. See [dataset profiles](https://github.com/lijinyang439-arch/PSGPrep/blob/main/docs/dataset_profiles.md) and the bounded [validation report](https://github.com/lijinyang439-arch/PSGPrep/blob/main/VALIDATION_REPORT.md).
+
+Canonical labels are `W=0`, `N1=1`, `N2=2`, `N3/N4=3`, `REM=4`, and `UNKNOWN=5`. The default epoch is 30 seconds, target sampling rate is profile-defined (normally 100 Hz), and normalization defaults to `none`. Scientific overrides are recorded in provenance.
+
+## Output and overwrite behavior
+
+The recommended NPZ layout is:
 
 ```text
 output-root/
@@ -139,55 +173,64 @@ output-root/
 └── summary.json
 ```
 
-Record NPZ arrays:
+Record `x` is `float32 [epoch, channel, sample]`; `y` is `int8 [epoch]`. Sequence arrays are `float32 [sequence, epoch, channel, sample]` and `int8 [sequence, epoch]`. See the complete [output contract](https://github.com/lijinyang439-arch/PSGPrep/blob/main/docs/output_format.md).
 
-- `x`: `float32 [epoch, channel, sample]`
-- `y`: `int8 [epoch]`
-- `channels`: canonical output channel names
-- `channel_kinds`: EEG/EOG/EMG/misc
-- `sfreq`, `epoch_seconds`
-- `metadata_json`: source/reference mapping and QC
+- A completed record is resumed by default and reported as `skipped_existing`.
+- `overwrite=True` or `--overwrite` reprocesses only records under the same contract.
+- A changed profile, version, channel order, sampling rate, normalization, sequence length, format, or ID salt requires a new output directory.
+- A non-empty directory without SleepKit provenance is rejected and left untouched.
+- Every record failure is written to `errors.jsonl`; no exception is silently discarded.
 
-Sequence NPZ arrays use `float32 [sequence, epoch, channel, sample]` and `int8 [sequence, epoch]`. See [the output specification](docs/output_format.md).
+## Privacy and reproducibility
 
-## Dataset profiles
-
-Twenty-two profiles migrate the datasets and formats found in the previous public repository and local preprocessing folder. A profile marked `migrated-unverified` is an explicit starting contract, **not a claim that every recording in every release has passed validation**. Run `scan`, inspect representative EDF headers, and complete the checklist in [dataset profiles](docs/dataset_profiles.md) before a production run.
-
-Eighteen currently accessible profiles also carry `bounded-smoke-tested`: all filenames were paired on the local snapshot and one deterministic real record passed the end-to-end pipeline plus artifact validation. Exact recording-pair counts, exclusions, software versions, and limits are in [VALIDATION_REPORT.md](VALIDATION_REPORT.md).
-
-You can copy [the custom profile example](examples/custom_dataset.yaml) and point `--profile` to the new YAML file. Profiles contain no local data path; roots are always supplied at runtime.
-
-## Privacy
-
-Source paths written to manifests are relative, never absolute. For private datasets, pseudonymize IDs:
+Source paths in manifests are relative. For private datasets, enable `hash_ids` with a high-entropy secret salt:
 
 ```bash
-psgprep preprocess \
-  --profile /path/to/private_profile.yaml \
-  --input-root /path/to/data \
-  --output-root outputs/private \
+sleepkit-psg preprocess \
+  --profile /path/to/private-profile.yaml \
+  --input-root /path/to/private-signals \
+  --output-root ./outputs/private \
   --hash-ids \
-  --id-salt-file /secure/location/id_salt.txt
+  --id-salt-file /secure/path/id-salt.bin
 ```
 
-The salt is never copied to the output. A SHA-256 fingerprint is stored only to prevent accidentally resuming with a different key. Use a high-entropy salt (for example, 32 random bytes). Pseudonymization is not anonymization; inspect artifacts before sharing them.
+The salt is never copied; only its SHA-256 fingerprint prevents resuming with a different key. Pseudonymization is not anonymization. Split model data by `subject_id`, not by epoch, sequence, or visit.
 
-## Reproducibility and model splits
+## FAQ and limitations
 
-`subject_id` is distinct from `record_id`. Split training, validation, and test data by subject, not by epoch or sequence. Visits from the same participant must remain in one split. PSGPrep records the grouping key but intentionally does not decide a study's experimental split.
+**Why were zero records processed?** `scan --details` reports whether globs found files, regular expressions extracted IDs, and annotations paired. Point roots at the levels expected by the profile instead of relying on fuzzy filename matching.
 
-## Development
+**Why did a record fail?** Inspect `errors.jsonl`, then its profile's channel candidates, raw label map, sampling rate, and alignment policy. Failures are intentionally explicit.
+
+**Can I add a dataset?** Copy [examples/custom_dataset.yaml](https://github.com/lijinyang439-arch/PSGPrep/blob/main/examples/custom_dataset.yaml), use relative globs and named `record_id` groups, then add synthetic parser/pairing tests before claiming real-data validation.
+
+**Does SleepKit score sleep automatically?** No. It prepares recordings and existing sleep-stage annotations for downstream analysis or models.
+
+**Are all 22 profiles fully validated?** No. Validation status is per profile and bounded. Dataset releases, headers, channel semantics, scoring standards, and unusual records still require study-specific review.
+
+## Migration from 1.x and PSGPrep 2.0
+
+Version 2.1 is a breaking product upgrade from `sleep-kit-psg` 1.x. The canonical import is still `sleep_kit`, but output defaults, pairing, exceptions, and configuration are stricter. `fast_preprocess()` and `sleepkit-process` remain as deprecated compatibility wrappers. The `psgprep` import and command from PSGPrep 2.0 also remain temporarily available. See [MIGRATION.md](https://github.com/lijinyang439-arch/PSGPrep/blob/main/MIGRATION.md) for exact mappings and behavioral changes.
+
+## Development and contribution
 
 ```bash
+python -m pip install -e '.[dev]'
+ruff format --no-cache --check .
+ruff check --no-cache .
+mypy --no-incremental --cache-dir=/tmp/sleepkit-mypy-cache
+python -m unittest discover -s tests -v
+python scripts/verify_examples.py
 python scripts/release_check.py
 python -m build
+twine check dist/*
+check-wheel-contents dist/*.whl
 ```
 
-The release audit runs the standard-library test suite, validates every YAML profile, checks Python syntax, and rejects common local-path/data-artifact leaks. See [CONTRIBUTING.md](CONTRIBUTING.md).
+Contributions must not contain recordings, annotations, clinical tables, credentials, private IDs, or local absolute paths. Scientific changes need a profile update, regression test, and clear validation boundary. See [CONTRIBUTING.md](https://github.com/lijinyang439-arch/PSGPrep/blob/main/CONTRIBUTING.md), [SECURITY.md](https://github.com/lijinyang439-arch/PSGPrep/blob/main/SECURITY.md), and [CHANGELOG.md](https://github.com/lijinyang439-arch/PSGPrep/blob/main/CHANGELOG.md).
 
 ## Citation and license
 
-Use the metadata in [CITATION.cff](CITATION.cff), cite every source dataset separately, and report the exact profile plus its SHA-256 digest from `provenance.json`.
+Use [CITATION.cff](https://github.com/lijinyang439-arch/PSGPrep/blob/main/CITATION.cff), cite each source dataset separately, and report the package version plus profile digest stored in `provenance.json`.
 
-PSGPrep is licensed under Apache-2.0. That license covers this software only, not any processed dataset.
+SleepKit PSG is licensed under Apache-2.0. The license covers this software, not any input or generated dataset.

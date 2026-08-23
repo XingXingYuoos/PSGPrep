@@ -12,7 +12,7 @@ Each `records/<record_id>.npz` can be loaded with `numpy.load(path, allow_pickle
 | `channel_kinds` | Unicode `[C]` | `eeg`, `eog`, `emg`, or `misc` |
 | `sfreq` | scalar float64 | Output sampling rate in Hz |
 | `epoch_seconds` | scalar float64 | Epoch duration |
-| `metadata_json` | scalar Unicode | Version, IDs, mapping operation, and QC |
+| `metadata_json` | scalar Unicode | Schema, IDs, mapping operation, and QC |
 
 `x` is expressed in microvolts when `normalization=none`. With a z-score normalization option, values are dimensionless and that choice is recorded in metadata and provenance.
 

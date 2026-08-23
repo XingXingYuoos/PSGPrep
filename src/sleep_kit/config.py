@@ -5,9 +5,11 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+from collections.abc import Mapping
 from importlib import resources
+from importlib.resources.abc import Traversable
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any
 
 import yaml
 
@@ -115,7 +117,10 @@ def profile_from_mapping(data: Mapping[str, Any], source_path: str | None = None
         reader=str(_required(ann_data, "reader", "annotation")),
         glob=str(_required(ann_data, "glob", "annotation")),
         required=bool(ann_data.get("required", True)),
-        stage_map={str(k): int(v) for k, v in _mapping(ann_data.get("stage_map", {}), "annotation.stage_map").items()},
+        stage_map={
+            str(k): int(v)
+            for k, v in _mapping(ann_data.get("stage_map", {}), "annotation.stage_map").items()
+        },
         options=dict(_mapping(ann_data.get("options", {}), "annotation.options")),
     )
     if annotation.reader not in SUPPORTED_ANNOTATION_READERS:
@@ -129,9 +134,14 @@ def profile_from_mapping(data: Mapping[str, Any], source_path: str | None = None
     pairing = PairingSpec(
         psg_regex=str(_required(pair_data, "psg_regex", "pairing")),
         annotation_regex=None if annotation_regex is None else str(annotation_regex),
-        subject_regex=None if pair_data.get("subject_regex") is None else str(pair_data["subject_regex"]),
+        subject_regex=None
+        if pair_data.get("subject_regex") is None
+        else str(pair_data["subject_regex"]),
     )
-    for label, pattern in (("psg_regex", pairing.psg_regex), ("annotation_regex", pairing.annotation_regex)):
+    for label, pattern in (
+        ("psg_regex", pairing.psg_regex),
+        ("annotation_regex", pairing.annotation_regex),
+    ):
         if pattern is None:
             continue
         try:
@@ -154,9 +164,13 @@ def profile_from_mapping(data: Mapping[str, Any], source_path: str | None = None
         channel = ChannelSpec(
             name=str(_required(item, "name", f"channels[{index}]")),
             kind=str(_required(item, "kind", f"channels[{index}]")).lower(),
-            sources=_tuple_strings(_required(item, "sources", f"channels[{index}]"), f"channels[{index}].sources"),
+            sources=_tuple_strings(
+                _required(item, "sources", f"channels[{index}]"), f"channels[{index}].sources"
+            ),
             references=_tuple_strings(item.get("references"), f"channels[{index}].references"),
-            pre_referenced=_tuple_strings(item.get("pre_referenced"), f"channels[{index}].pre_referenced"),
+            pre_referenced=_tuple_strings(
+                item.get("pre_referenced"), f"channels[{index}].pre_referenced"
+            ),
             required=bool(item.get("required", True)),
             reference_required=bool(item.get("reference_required", False)),
             match=str(item.get("match", "normalized")),
@@ -181,7 +195,9 @@ def profile_from_mapping(data: Mapping[str, Any], source_path: str | None = None
         target_sfreq=float(process_data.get("target_sfreq", 100.0)),
         epoch_seconds=float(process_data.get("epoch_seconds", 30.0)),
         filters=_parse_filters(process_data.get("filters")),
-        line_frequency=None if process_data.get("line_frequency") is None else float(process_data["line_frequency"]),
+        line_frequency=None
+        if process_data.get("line_frequency") is None
+        else float(process_data["line_frequency"]),
         normalization=str(process_data.get("normalization", "none")),
         clip_uv=clip_uv,
         trim_unknown_edges=bool(process_data.get("trim_unknown_edges", True)),
@@ -199,6 +215,8 @@ def profile_from_mapping(data: Mapping[str, Any], source_path: str | None = None
     )
     if processing.target_sfreq <= 0 or processing.epoch_seconds <= 0:
         raise ConfigurationError("target_sfreq and epoch_seconds must be positive")
+    if processing.line_frequency is not None and processing.line_frequency <= 0:
+        raise ConfigurationError("line_frequency must be positive when provided")
     if processing.normalization not in {"none", "recording_zscore", "epoch_zscore"}:
         raise ConfigurationError(f"Unsupported normalization: {processing.normalization}")
     if processing.alignment_policy not in {"strict", "truncate"}:
@@ -207,6 +225,14 @@ def profile_from_mapping(data: Mapping[str, Any], source_path: str | None = None
         raise ConfigurationError("max_unknown_fraction must be in [0, 1]")
     if processing.sequence_length <= 0:
         raise ConfigurationError("sequence_length must be positive")
+    if processing.min_epochs <= 0:
+        raise ConfigurationError("min_epochs must be positive")
+    if not 1 <= processing.min_distinct_stages <= 5:
+        raise ConfigurationError("min_distinct_stages must be in 1..5")
+    if processing.max_epoch_mismatch < 0:
+        raise ConfigurationError("max_epoch_mismatch must be nonnegative")
+    if processing.unknown_stage not in range(6):
+        raise ConfigurationError("unknown_stage must be in 0..5")
     if processing.wake_trim_minutes is not None and processing.wake_trim_minutes < 0:
         raise ConfigurationError("wake_trim_minutes must be nonnegative")
 
@@ -225,17 +251,39 @@ def profile_from_mapping(data: Mapping[str, Any], source_path: str | None = None
     )
 
 
-def _profile_resource(name: str):
+def _profile_resource(name: str) -> Traversable:
     filename = name if name.endswith((".yaml", ".yml")) else f"{name}.yaml"
-    return resources.files("psgprep").joinpath("profiles", filename)
+    return resources.files("sleep_kit").joinpath("profiles").joinpath(filename)
 
 
 def load_profile(name_or_path: str | Path) -> DatasetProfile:
-    path = Path(name_or_path)
+    """Load and validate a built-in profile or YAML profile file.
+
+    Args:
+        name_or_path: Built-in profile name such as ``"shhs1"`` or a filesystem
+            path supplied as :class:`str` or :class:`pathlib.Path`.
+
+    Returns:
+        An immutable :class:`DatasetProfile` with all defaults resolved.
+
+    Raises:
+        ConfigurationError: If the profile is missing, malformed, unsafe, or uses
+        unsupported readers or scientific settings.
+    """
+
+    path = Path(name_or_path).expanduser()
     if path.is_file():
         text = path.read_text(encoding="utf-8")
         source = str(path.resolve())
     else:
+        looks_like_path = (
+            isinstance(name_or_path, Path)
+            or path.is_absolute()
+            or len(path.parts) > 1
+            or path.suffix.lower() in {".yaml", ".yml"}
+        )
+        if looks_like_path:
+            raise ConfigurationError(f"Dataset profile file not found: {path}")
         resource = _profile_resource(str(name_or_path))
         if not resource.is_file():
             raise ConfigurationError(f"Dataset profile not found: {name_or_path}")
@@ -249,8 +297,12 @@ def load_profile(name_or_path: str | Path) -> DatasetProfile:
 
 
 def list_builtin_profiles() -> list[str]:
-    folder = resources.files("psgprep").joinpath("profiles")
-    return sorted(item.name.rsplit(".", 1)[0] for item in folder.iterdir() if item.name.endswith(".yaml"))
+    """Return sorted names for all packaged dataset profiles."""
+
+    folder = resources.files("sleep_kit").joinpath("profiles")
+    return sorted(
+        item.name.rsplit(".", 1)[0] for item in folder.iterdir() if item.name.endswith(".yaml")
+    )
 
 
 def profile_as_dict(profile: DatasetProfile) -> dict[str, Any]:

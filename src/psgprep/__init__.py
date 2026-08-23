@@ -1,20 +1,15 @@
-"""Reproducible polysomnography preprocessing."""
+"""Compatibility namespace for PSGPrep 2.0 users."""
 
-__version__ = "2.0.0"
+from __future__ import annotations
 
-from .config import list_builtin_profiles, load_profile
-from .models import DatasetProfile, ProcessedRecord, RecordPair, RunOptions
-from .outputs import validate_output
-from .pipeline import run_pipeline
+import warnings
 
-__all__ = [
-    "DatasetProfile",
-    "ProcessedRecord",
-    "RecordPair",
-    "RunOptions",
-    "list_builtin_profiles",
-    "load_profile",
-    "run_pipeline",
-    "validate_output",
-    "__version__",
-]
+warnings.warn(
+    "The 'psgprep' import is deprecated; use 'sleep_kit' instead",
+    DeprecationWarning,
+    stacklevel=2,
+)
+
+from sleep_kit import *  # noqa: F401,F403,E402
+from sleep_kit import __all__ as __all__  # noqa: E402
+from sleep_kit import __version__ as __version__  # noqa: E402

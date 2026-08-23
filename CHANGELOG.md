@@ -2,6 +2,34 @@
 
 All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.1.0] - 2026-08-23
+
+### Added
+
+- Workflow-oriented `sleep_kit.preprocess`, `scan`, `list_profiles`, and typed report APIs.
+- Canonical `sleepkit-psg` CLI with explicit logging, target-rate override, JSON output, and stable exit codes.
+- Safe transitional wrappers for SleepKit PSG 1.x (`fast_preprocess`, `sleepkit-process`) and PSGPrep 2.0 (`psgprep`).
+- Tests for public API path types, parameter errors, output ownership, channel order, sampling-rate overrides, parallel batch failures, compatibility imports, CLI execution, and corrupt outputs.
+- Executable synthetic quickstart and automated README workflow verification.
+
+### Changed
+
+- Consolidated PSGPrep into the existing `sleep-kit-psg` PyPI project and canonical `sleep_kit` namespace.
+- Preserved user-requested channel order and included target sampling frequency in the processing-contract hash.
+- Reworked metadata, dependency extras, bilingual documentation, migration guidance, CI, and release checks for the `2.1.0` product release.
+- Returned typed `RunSummary` and `ValidationReport` objects while retaining mapping-style access used by PSGPrep 2.0.
+
+### Fixed
+
+- Rejected unrelated non-empty output directories and all input/output directory overlap.
+- Made multi-worker failure collection complete and required one worker for deterministic fail-fast behavior.
+- Removed stale legacy NPY files after a successful overwrite.
+- Added validation for duplicate channel requests, target rate, sequence length, line frequency, epoch mismatch, stage-count thresholds, and explicit profile paths.
+
+### Removed
+
+- The broken `sleepkit-analyze` entry point, generated distributions, egg metadata, and the silent/fuzzy 1.x implementation.
+
 ## [2.0.0] - 2026-08-17
 
 ### Added

@@ -44,11 +44,25 @@ def discover_records(
     signal_root: str | Path,
     annotation_root: str | Path | None = None,
 ) -> DiscoveryReport:
+    """Discover and pair records under runtime roots without reading signal data.
+
+    Args:
+        profile: A validated dataset profile.
+        signal_root: Directory searched with ``profile.signal.glob``.
+        annotation_root: Optional independent annotation directory. Defaults to
+            ``signal_root``.
+
+    Returns:
+        A deterministic report sorted by record ID. Paths in unmatched-file lists
+        are relative to their corresponding roots.
+
+    Raises:
+        PairingError: If roots are invalid, no signals match, or IDs are ambiguous.
+    """
+
     signal_root = Path(signal_root).expanduser().resolve()
     annotation_root = (
-        signal_root
-        if annotation_root is None
-        else Path(annotation_root).expanduser().resolve()
+        signal_root if annotation_root is None else Path(annotation_root).expanduser().resolve()
     )
     if not signal_root.is_dir():
         raise PairingError(f"Signal root is not a directory: {signal_root}")
@@ -57,9 +71,7 @@ def discover_records(
 
     signal_files = sorted(path for path in signal_root.glob(profile.signal.glob) if path.is_file())
     if not signal_files:
-        raise PairingError(
-            f"No signal files matched {profile.signal.glob!r} under {signal_root}"
-        )
+        raise PairingError(f"No signal files matched {profile.signal.glob!r} under {signal_root}")
     signal_index, ignored_signals = _index_files(
         signal_files, signal_root, profile.pairing.psg_regex, "signal"
     )
@@ -90,9 +102,7 @@ def discover_records(
         if profile.pairing.subject_regex:
             subject_match = re.search(profile.pairing.subject_regex, record_id)
             if subject_match is None:
-                raise PairingError(
-                    f"record_id {record_id!r} did not match pairing.subject_regex"
-                )
+                raise PairingError(f"record_id {record_id!r} did not match pairing.subject_regex")
             subject_id = subject_match.group("subject_id")
         records.append(
             RecordPair(

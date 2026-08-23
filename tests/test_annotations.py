@@ -6,8 +6,8 @@ from pathlib import Path
 
 import numpy as np
 
-from psgprep.annotations import read_annotation
-from psgprep.models import AnnotationSpec
+from sleep_kit.annotations import read_annotation
+from sleep_kit.models import AnnotationSpec
 
 
 class AnnotationTests(unittest.TestCase):

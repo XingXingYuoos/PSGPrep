@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640" role="img" aria-labelledby="title desc">
-  <title id="title">PSGPrep social preview</title>
+  <title id="title">SleepKit PSG social preview</title>
   <desc id="desc">Auditable PSG preprocessing for sleep-staging research, from heterogeneous recordings and annotations to model-ready arrays with provenance.</desc>
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
@@ -29,9 +29,9 @@
   <g transform="translate(76 72)">
     <rect x="0" y="0" width="230" height="36" rx="18" fill="#153c53" stroke="#3c7584"/>
     <circle cx="22" cy="18" r="5" fill="#4de2c5"/>
-    <text x="38" y="23" fill="#d8f7f2" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="700" letter-spacing="1.5">OPEN SOURCE · v2.0</text>
+    <text x="38" y="23" fill="#d8f7f2" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="700" letter-spacing="1.5">OPEN SOURCE · v2.1</text>
 
-    <text x="0" y="137" fill="#ffffff" font-family="Segoe UI, Arial, sans-serif" font-size="92" font-weight="750" letter-spacing="-3">PSGPrep</text>
+    <text x="0" y="137" fill="#ffffff" font-family="Segoe UI, Arial, sans-serif" font-size="80" font-weight="750">SleepKit PSG</text>
     <rect x="2" y="155" width="520" height="7" rx="3.5" fill="url(#accent)"/>
     <text x="0" y="213" fill="#d7e8f2" font-family="Segoe UI, Arial, sans-serif" font-size="28" font-weight="600">Auditable PSG preprocessing</text>
     <text x="0" y="252" fill="#9fbdcc" font-family="Segoe UI, Arial, sans-serif" font-size="24">for reproducible sleep-staging research</text>

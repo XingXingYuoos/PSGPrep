@@ -7,11 +7,11 @@ from pathlib import Path
 
 import numpy as np
 
-from psgprep.config import load_profile
-from psgprep.errors import ConfigurationError
-from psgprep.models import RunOptions
-from psgprep.outputs import validate_output
-from psgprep.pipeline import run_pipeline
+from sleep_kit.config import load_profile
+from sleep_kit.errors import ConfigurationError
+from sleep_kit.models import RunOptions
+from sleep_kit.outputs import validate_output
+from sleep_kit.pipeline import run_pipeline
 
 
 class PipelineTests(unittest.TestCase):
@@ -66,16 +66,33 @@ class PipelineTests(unittest.TestCase):
             )
             self.assertEqual(resumed["skipped_records"], 1)
             self.assertEqual(resumed["total_epochs"], 20)
-            manifest = [json.loads(line) for line in (output / "manifest.jsonl").read_text().splitlines()]
+            manifest = [
+                json.loads(line) for line in (output / "manifest.jsonl").read_text().splitlines()
+            ]
             self.assertEqual(manifest[0]["status"], "skipped_existing")
+
+            sequence_dir = next((output / "legacy" / "seq").iterdir())
+            label_dir = next((output / "legacy" / "label").iterdir())
+            stale_sequence = sequence_dir / "S01R01-9999-seq.npy"
+            stale_label = label_dir / "S01R01-9999-label.npy"
+            np.save(stale_sequence, np.zeros((20, 2, 3000), dtype=np.float32))
+            np.save(stale_label, np.zeros(20, dtype=np.int64))
+            overwritten = run_pipeline(
+                profile,
+                source,
+                output,
+                options=RunOptions(output_format="both", overwrite=True),
+            )
+            self.assertEqual(overwritten.processed_records, 1)
+            self.assertFalse(stale_sequence.exists())
+            self.assertFalse(stale_label.exists())
+
             with self.assertRaises(ConfigurationError):
                 run_pipeline(
                     profile,
                     source,
                     output,
-                    options=RunOptions(
-                        output_format="both", normalization="recording_zscore"
-                    ),
+                    options=RunOptions(output_format="both", normalization="recording_zscore"),
                 )
 
     def test_hashed_run_omits_raw_id_and_source_path(self) -> None:
@@ -115,6 +132,35 @@ class PipelineTests(unittest.TestCase):
             source.mkdir()
             with self.assertRaises(ConfigurationError):
                 run_pipeline(profile, source, source / "outputs")
+
+    def test_parallel_batch_records_structured_failure(self) -> None:
+        project = Path(__file__).parents[1]
+        profile = load_profile(project / "examples" / "custom_dataset.yaml")
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            source = root / "source"
+            output = root / "output"
+            source.mkdir()
+            self._source(source, "S01R01")
+            self._source(source, "S02R01")
+            (source / "S02R01.stages.txt").write_text("not-a-stage\n", encoding="utf-8")
+
+            summary = run_pipeline(
+                profile,
+                source,
+                output,
+                options=RunOptions(workers=2),
+            )
+            self.assertEqual(summary.selected_records, 2)
+            self.assertEqual(summary.processed_records, 1)
+            self.assertEqual(summary.failed_records, 1)
+            failures = [
+                json.loads(line)
+                for line in (output / "errors.jsonl").read_text(encoding="utf-8").splitlines()
+            ]
+            self.assertEqual(len(failures), 1)
+            self.assertEqual(failures[0]["record_id"], "S02R01")
+            self.assertEqual(failures[0]["error_type"], "AnnotationError")
 
 
 if __name__ == "__main__":

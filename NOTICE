@@ -1,7 +1,7 @@
-PSG Data Prepare / PSGPrep
-Copyright 2026 星星鱼 and PSGPrep contributors
+SleepKit PSG / PSGPrep
+Copyright 2026 Li Jinyang and SleepKit PSG contributors
 
-This distribution is a ground-up engineering revision of the PSG_data_prepare
+This distribution incorporates the ground-up engineering revision of PSG_data_prepare
 project published at https://github.com/XingXingYuoos/PSG_data_prepare. It retains
 dataset mappings and preprocessing intent from that project and from the
 author's local research preprocessing scripts. No PSG recordings, annotations,

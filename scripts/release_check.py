@@ -14,7 +14,8 @@ ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "src"
 REQUIRED = {
     "README.md",
-    "README_zh.md",
+    "README.zh-CN.md",
+    "MIGRATION.md",
     "VALIDATION_REPORT.md",
     "LICENSE",
     "NOTICE",
@@ -25,7 +26,16 @@ REQUIRED = {
     "SECURITY.md",
     "pyproject.toml",
 }
-FORBIDDEN_DIRS = {"__pycache__", ".pytest_cache", ".mypy_cache", ".idea", ".vscode", "build", "dist"}
+FORBIDDEN_DIRS = {
+    "__pycache__",
+    ".pytest_cache",
+    ".mypy_cache",
+    ".ruff_cache",
+    ".idea",
+    ".vscode",
+    "build",
+    "dist",
+}
 DATA_SUFFIXES = {
     ".edf",
     ".bdf",
@@ -49,9 +59,13 @@ SOURCE_PATTERNS = {
         r"192\.168(?:\.[0-9]{1,3}){2})"
     ),
     "personal absolute path": re.compile(r"/(?:home|Users|data)/[A-Za-z0-9._-]+/"),
-    "Windows drive path": re.compile(r"[A-Za-z]:\\"),
+    "Windows user path": re.compile(r"\b[A-Za-z]:\\(?:Users|Documents and Settings)\\"),
     "dynamic eval": re.compile(r"\beval\s*\("),
+    "private key": re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----"),
+    "PyPI token": re.compile(r"pypi-[A-Za-z0-9_-]{20,}"),
+    "GitHub token": re.compile(r"gh[oprsu]_[A-Za-z0-9]{20,}"),
 }
+TEXT_SUFFIXES = {"", ".cff", ".in", ".md", ".py", ".sh", ".toml", ".txt", ".yaml", ".yml"}
 
 
 def fail(message: str, errors: list[str]) -> None:
@@ -68,28 +82,40 @@ def main() -> int:
         relative = path.relative_to(ROOT)
         if any(part == ".git" for part in relative.parts):
             continue
-        if path.is_dir() and (
-            path.name in FORBIDDEN_DIRS or path.name.endswith(".egg-info")
-        ):
+        if path.is_dir() and (path.name in FORBIDDEN_DIRS or path.name.endswith(".egg-info")):
             fail(f"forbidden generated/editor directory: {relative}", errors)
         if path.is_file() and path.suffix.lower() in DATA_SUFFIXES:
             fail(f"possible raw/generated data artifact: {relative}", errors)
 
     source_files = sorted(SRC.rglob("*.py"))
-    for path in source_files:
-        text = path.read_text(encoding="utf-8")
+    text_files = sorted(
+        path
+        for path in ROOT.rglob("*")
+        if path.is_file()
+        and path.suffix.lower() in TEXT_SUFFIXES
+        and ".git" not in path.relative_to(ROOT).parts
+        and not any(part in FORBIDDEN_DIRS for part in path.relative_to(ROOT).parts)
+        and not any(part.endswith(".egg-info") for part in path.relative_to(ROOT).parts)
+    )
+    for path in text_files:
         try:
-            compile(text, str(path), "exec")
-        except SyntaxError as exc:
-            fail(f"syntax error in {path.relative_to(ROOT)}: {exc}", errors)
+            text = path.read_text(encoding="utf-8")
+        except UnicodeError as exc:
+            fail(f"non-UTF-8 text file {path.relative_to(ROOT)}: {exc}", errors)
+            continue
+        if path.suffix == ".py":
+            try:
+                compile(text, str(path), "exec")
+            except SyntaxError as exc:
+                fail(f"syntax error in {path.relative_to(ROOT)}: {exc}", errors)
         for label, pattern in SOURCE_PATTERNS.items():
             if pattern.search(text):
                 fail(f"{label} in {path.relative_to(ROOT)}", errors)
 
     sys.path.insert(0, str(SRC))
     try:
-        from psgprep import __version__
-        from psgprep.config import list_builtin_profiles, load_profile
+        from sleep_kit import __version__
+        from sleep_kit.config import list_builtin_profiles, load_profile
 
         profiles = list_builtin_profiles()
         for name in profiles:
@@ -103,6 +129,14 @@ def main() -> int:
                 f"version mismatch: pyproject={package_version}, package={__version__}",
                 errors,
             )
+        if 'name = "sleep-kit-psg"' not in pyproject:
+            fail("distribution name is not sleep-kit-psg", errors)
+        citation = (ROOT / "CITATION.cff").read_text(encoding="utf-8")
+        if f"version: {__version__}" not in citation:
+            fail("CITATION.cff version does not match the package", errors)
+        changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+        if f"[{__version__}]" not in changelog:
+            fail("CHANGELOG.md has no section for the package version", errors)
     except Exception as exc:
         fail(f"profile validation failed: {exc}", errors)
         profiles = []
@@ -121,6 +155,19 @@ def main() -> int:
         )
         if completed.returncode:
             fail("unit tests failed:\n" + completed.stdout + completed.stderr, errors)
+        completed = subprocess.run(
+            [sys.executable, str(ROOT / "scripts" / "verify_examples.py")],
+            cwd=ROOT,
+            env=environment,
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+        if completed.returncode:
+            fail(
+                "README examples failed:\n" + completed.stdout + completed.stderr,
+                errors,
+            )
 
     report = {
         "valid": not errors,

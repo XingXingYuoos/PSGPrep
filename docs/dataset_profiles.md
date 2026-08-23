@@ -43,7 +43,7 @@ The packaged dataset profiles initially use `migrated-unverified` unless the com
 For each dataset release:
 
 1. Record the dataset name, release/version, visit, source, and access date.
-2. Run `psgprep scan --details`; investigate every unmatched and duplicate record.
+2. Run `sleepkit-psg scan --details`; investigate every unmatched and duplicate record.
 3. Read every EDF header or a documented bounded subset. Inventory raw channel labels, sample rates, physical units, duration, and measurement start time.
 4. Verify that each selected source channel has the montage claimed by the profile. Confirm whether it is already referenced before subtracting a reference.
 5. Compare raw annotation labels against `stage_map`; do not infer numeric semantics from another dataset.
@@ -62,4 +62,4 @@ Start from `examples/custom_dataset.yaml`. Pairing regexes must contain a named 
 
 If a channel may be either raw or pre-referenced, list bipolar labels in `pre_referenced`, raw labels in `sources`, candidate references in `references`, and set `reference_required: true`. The output manifest reports `select_pre_referenced`, `select_as_recorded`, or `subtract_reference` for every channel.
 
-ISRUC files commonly use a `.rec` suffix while containing EDF data. On platforms supported by symbolic links, PSGPrep creates a short-lived `.edf` alias in the operating-system temporary directory; it never modifies or copies the source recording.
+ISRUC files commonly use a `.rec` suffix while containing EDF data. On platforms supported by symbolic links, SleepKit PSG creates a short-lived `.edf` alias in the operating-system temporary directory; it never modifies or copies the source recording.

@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from collections.abc import Iterator, Mapping
+from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any, Literal
 
 import numpy as np
+
+OutputFormat = Literal["npz", "legacy", "both"]
+Normalization = Literal["none", "recording_zscore", "epoch_zscore"]
 
 
 @dataclass(frozen=True)
@@ -73,6 +77,13 @@ class ProcessingSpec:
 
 @dataclass(frozen=True)
 class DatasetProfile:
+    """Validated, path-independent contract for one dataset layout.
+
+    Profiles describe discovery, annotation semantics, channel derivations, and
+    scientific preprocessing defaults. Use :func:`sleep_kit.load_profile` rather
+    than constructing this class directly.
+    """
+
     schema_version: int
     name: str
     display_name: str
@@ -88,6 +99,8 @@ class DatasetProfile:
 
 @dataclass(frozen=True)
 class RecordPair:
+    """One unambiguous signal/annotation pair discovered for processing."""
+
     record_id: str
     subject_id: str
     signal_path: Path
@@ -131,6 +144,12 @@ class AnnotationRecord:
 
 @dataclass
 class ProcessedRecord:
+    """Validated in-memory epoch arrays and their processing metadata.
+
+    ``x`` has shape ``[epoch, channel, sample]`` and dtype ``float32``.
+    ``y`` has shape ``[epoch]`` and dtype ``int8``.
+    """
+
     x: np.ndarray
     y: np.ndarray
     sfreq: float
@@ -143,12 +162,19 @@ class ProcessedRecord:
 
 @dataclass(frozen=True)
 class RunOptions:
+    """Advanced batch execution options used by :func:`run_pipeline`.
+
+    Most callers should use :func:`sleep_kit.preprocess`, which exposes the same
+    options as keyword arguments and performs path/profile coercion.
+    """
+
     workers: int = 1
     limit: int | None = None
     overwrite: bool = False
-    output_format: str = "npz"
+    output_format: OutputFormat = "npz"
     sequence_length: int | None = None
-    normalization: str | None = None
+    normalization: Normalization | None = None
+    target_sfreq: float | None = None
     selected_channels: tuple[str, ...] = ()
     fail_fast: bool = False
     hash_ids: bool = False
@@ -158,6 +184,8 @@ class RunOptions:
 
 @dataclass
 class DiscoveryReport:
+    """Deterministic discovery result, including every unmatched source file."""
+
     records: list[RecordPair]
     unmatched_signals: list[str]
     unmatched_annotations: list[str]
@@ -168,3 +196,73 @@ class DiscoveryReport:
             "unmatched_signals": len(self.unmatched_signals),
             "unmatched_annotations": len(self.unmatched_annotations),
         }
+
+
+@dataclass(frozen=True)
+class RunSummary(Mapping[str, Any]):
+    """Aggregate result of a preprocessing run.
+
+    Counts cover the records selected for the current invocation. Per-record
+    details are written to ``manifest.jsonl`` and failures to ``errors.jsonl``.
+    """
+
+    schema_version: int
+    dataset: str
+    validation_status: str
+    discovered_signal_files: int
+    paired_records: int
+    selected_records: int
+    processed_records: int
+    skipped_records: int
+    failed_records: int
+    total_epochs: int
+    total_sequences: int
+    unmatched_signals: int
+    unmatched_annotations: int
+
+    @property
+    def succeeded(self) -> bool:
+        """Return ``True`` when every selected record completed or was resumed."""
+
+        return self.failed_records == 0
+
+    def as_dict(self) -> dict[str, Any]:
+        """Return a JSON-serializable representation."""
+
+        return asdict(self)
+
+    def __getitem__(self, key: str) -> Any:
+        return self.as_dict()[key]
+
+    def __iter__(self) -> Iterator[str]:
+        return iter(self.as_dict())
+
+    def __len__(self) -> int:
+        return len(self.as_dict())
+
+
+@dataclass(frozen=True)
+class ValidationReport(Mapping[str, Any]):
+    """Result of validating generated NPZ and legacy NPY artifacts."""
+
+    valid: bool
+    record_files: int
+    total_epochs: int
+    sequence_files: int
+    total_sequences: int
+    legacy_sequence_files: int
+    errors: tuple[str, ...]
+
+    def as_dict(self) -> dict[str, Any]:
+        """Return a JSON-serializable representation."""
+
+        return asdict(self)
+
+    def __getitem__(self, key: str) -> Any:
+        return self.as_dict()[key]
+
+    def __iter__(self) -> Iterator[str]:
+        return iter(self.as_dict())
+
+    def __len__(self) -> int:
+        return len(self.as_dict())

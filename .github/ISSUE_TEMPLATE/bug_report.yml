@@ -6,8 +6,8 @@ body:
   - type: input
     id: version
     attributes:
-      label: PSGPrep version
-      placeholder: 2.0.0
+      label: SleepKit PSG version
+      placeholder: 2.1.0
     validations: {required: true}
   - type: input
     id: profile

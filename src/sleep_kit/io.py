@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+import tempfile
+from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
-import tempfile
-from typing import Any, Sequence
+from typing import Any
 
 import numpy as np
 
@@ -43,6 +44,7 @@ def _derive(
     for match in matches:
         values = np.asarray(by_name[match.source], dtype=np.float64)
         if match.operation == "subtract_reference":
+            assert match.reference is not None
             values = values - np.asarray(by_name[match.reference], dtype=np.float64)
         output.append(values)
     return SignalRecord(
@@ -56,12 +58,12 @@ def _derive(
 
 
 @contextmanager
-def _mne_edf_path(path: Path):
+def _mne_edf_path(path: Path) -> Iterator[Path]:
     """Give EDF-compatible files such as ISRUC `.rec` a temporary `.edf` alias."""
     if path.suffix.lower() in {".edf", ".bdf"}:
         yield path
         return
-    with tempfile.TemporaryDirectory(prefix="psgprep-edf-alias-") as folder:
+    with tempfile.TemporaryDirectory(prefix="sleep_kit-edf-alias-") as folder:
         alias = Path(folder) / f"{path.stem}.edf"
         try:
             alias.symlink_to(path.resolve())
@@ -151,9 +153,7 @@ def _load_physionet_mat(
     )
 
 
-def _load_dod_hdf5(
-    path: Path, spec: SignalSpec, channels: Sequence[ChannelSpec]
-) -> SignalRecord:
+def _load_dod_hdf5(path: Path, spec: SignalSpec, channels: Sequence[ChannelSpec]) -> SignalRecord:
     try:
         import h5py
     except ImportError as exc:
@@ -170,7 +170,8 @@ def _load_dod_hdf5(
                     "F3_M2": np.asarray(handle["signals/eeg/F3_M2"]),
                     "O1_M2": np.asarray(handle["signals/eeg/O1_M2"]),
                     "O2_M1": np.asarray(handle["signals/eeg/O2_M1"]),
-                    "F4_M1": np.asarray(handle["signals/eeg/F4_O2"]) - np.asarray(handle["signals/eeg/O2_M1"]),
+                    "F4_M1": np.asarray(handle["signals/eeg/F4_O2"])
+                    - np.asarray(handle["signals/eeg/O2_M1"]),
                     "EOG1": np.asarray(handle["signals/eog/EOG1"]),
                     "EOG2": np.asarray(handle["signals/eog/EOG2"]),
                     "EMG": np.asarray(handle["signals/emg/EMG"]),

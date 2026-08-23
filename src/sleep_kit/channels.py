@@ -59,9 +59,7 @@ def resolve_channels(
             )
         used_sources[source] = spec.name
 
-        pre_referenced = any(
-            _matches(alias, source, spec.match) for alias in spec.pre_referenced
-        )
+        pre_referenced = any(_matches(alias, source, spec.match) for alias in spec.pre_referenced)
         reference = None
         if spec.references and not pre_referenced:
             reference = _resolve_one(

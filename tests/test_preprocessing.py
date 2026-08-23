@@ -5,14 +5,14 @@ from dataclasses import replace
 
 import numpy as np
 
-from psgprep.errors import ProcessingError
-from psgprep.models import (
+from sleep_kit.errors import ProcessingError
+from sleep_kit.models import (
     AnnotationRecord,
     ChannelMatch,
     ProcessingSpec,
     SignalRecord,
 )
-from psgprep.preprocessing import preprocess_record
+from sleep_kit.preprocessing import preprocess_record
 
 
 def _inputs(n_epochs: int = 12):

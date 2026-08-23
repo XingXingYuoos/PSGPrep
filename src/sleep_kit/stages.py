@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 from collections import Counter
-from typing import Mapping
+from collections.abc import Mapping, Sequence
 
 from .errors import AnnotationError
 
@@ -77,6 +77,6 @@ class StageMapper:
             raise AnnotationError(f"Unmapped sleep-stage label: {raw!r}")
         return mapped
 
-    def map_many(self, labels: list[object]) -> tuple[list[int], dict[str, int]]:
+    def map_many(self, labels: Sequence[object]) -> tuple[list[int], dict[str, int]]:
         counts = Counter(normalize_stage_label(item) for item in labels)
         return [self.map(item) for item in labels], dict(sorted(counts.items()))

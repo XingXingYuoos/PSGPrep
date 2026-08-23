@@ -2,9 +2,9 @@ from __future__ import annotations
 
 import unittest
 
-from psgprep.channels import resolve_channels
-from psgprep.errors import ChannelResolutionError
-from psgprep.models import ChannelSpec
+from sleep_kit.channels import resolve_channels
+from sleep_kit.errors import ChannelResolutionError
+from sleep_kit.models import ChannelSpec
 
 
 class ChannelResolutionTests(unittest.TestCase):

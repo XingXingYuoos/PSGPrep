@@ -1,68 +1,125 @@
-# Validation report
+# Validation report: SleepKit PSG 2.1.0
 
-Date: 2026-08-17 (Asia/Shanghai)
+Date: 2026-08-23 (Asia/Shanghai)
 
-## Scope and evidence boundary
+## Release identity
 
-This package was rebuilt from the author-provided local PSG preprocessing folder and the public [PSG_data_prepare](https://github.com/XingXingYuoos/PSG_data_prepare) baseline at commit `2f05bec0fd8d3c7db520034327e4110461b2a510` (2025-09-12).
+- Distribution: `sleep-kit-psg`
+- Version: `2.1.0`
+- Canonical package and command: `sleep_kit`, `sleepkit-psg`
+- Compatibility package and commands: `psgprep`, `psgprep`, `sleepkit-process`
+- Source branch and remote: `main`,
+  `https://github.com/lijinyang439-arch/PSGPrep.git`
+- License: Apache-2.0
 
-Validation used read-only source data on the local `/public_data` mount. Counts below are **recording files and recording–annotation pairs**, not clinical rows or unique participants. A smoke test means the first deterministically sorted paired record completed the entire pipeline and its NPZ contract passed `allow_pickle=False` validation. It does not mean every signal header or record was processed.
+The separate `PSGPrep` source checkout was read-only during this upgrade and remained
+clean. Release changes were made only in the designated `sleep_kit_project` checkout.
 
-Environment: Python 3.12.9, NumPy 2.0.2, SciPy 1.16.3, MNE 1.11.0, PyYAML 6.0.3, h5py 3.15.1.
+## Current 2.1.0 software verification
 
-Software validation: 25 unit/end-to-end tests passed; 22 built-in profiles and the custom example passed safe schema loading; wheel and source-distribution builds plus an isolated wheel-install CLI smoke test passed.
+### Source checks
 
-## Read-only local pairing scan and real-record smoke test
+The following checks completed successfully against the 2.1.0 source:
 
-| Profile | Signal files | Paired records | Unmatched signals | Unmatched annotations | Smoke output epochs | Artifact valid |
-|---|---:|---:|---:|---:|---:|---|
-| `abc` | 132 | 131 | 1 | 0 | 1,027 | yes |
-| `ccshs` | 515 | 515 | 0 | 0 | 1,374 | yes |
-| `cfs` | 730 | 730 | 0 | 0 | 1,257 | yes |
-| `hmc` | 152 | 150 | 2 | 2 | 854 | yes |
-| `homepap` | 414 | 247 | 167 | 0 | 862 | yes |
-| `isruc` | 126 | 126 | 0 | 0 | 880 | yes |
-| `mesa` | 2,055 | 2,055 | 0 | 1 | 1,439 | yes |
-| `mnc` | 1,438 | 929 | 509 | 0 | 2,152 | yes |
-| `mros1` | 2,905 | 2,905 | 0 | 1 | 1,050 | yes |
-| `mros2` | 1,026 | 1,026 | 0 | 0 | 1,558 | yes |
-| `nchsdb` | 3,984 | 3,984 | 0 | 0 | 976 | yes |
-| `physionet2018` | 994 | 994 | 0 | 0 | 845 | yes |
-| `shhs1` | 5,793 | 5,793 | 0 | 0 | 1,084 | yes |
-| `shhs2` | 2,651 | 2,651 | 0 | 0 | 1,543 | yes |
-| `sleep_edf_cassette` | 153 | 153 | 0 | 0 | 841 | yes |
-| `sleep_edf_telemetry` | 44 | 44 | 0 | 0 | 1,092 | yes |
-| `sof` | 453 | 453 | 0 | 0 | 840 | yes |
-| `stages` | 2,055 | 1,766 | 289 | 278 | 1,027 | yes |
+- Ruff 0.16.4 formatting check: 44 files already formatted.
+- Ruff 0.16.4 lint check: no findings.
+- Mypy 2.3.1: no issues in 19 source files.
+- Test suite: 38 tests and 10 subtests passed.
+- Executable README verification: Python API and CLI workflows passed.
+- Release audit: valid; 19 source files and 22 built-in profiles; no errors.
+- Git whitespace check: no errors.
 
-The table is a snapshot of accessible local files on the stated date. Unmatched files are intentionally reported, not deleted or silently ignored. Dataset release/version was not inferred from directory names in this audit.
+The source-test environment used Python 3.12.9, NumPy 2.0.2, SciPy 1.16.3,
+MNE 1.11.0, and PyYAML 6.0.3. The test import path was asserted to resolve to
+the target checkout and report version 2.1.0.
 
-## Profiles without a real-data smoke test
+### Build and archive checks
 
-| Profile | Reason | Status |
-|---|---|---|
-| `dcsm` | No matching accessible source directory was located in the bounded check. | `migrated-unverified` |
-| `dod` | The likely Dreem Open Datasets directory was not readable by this process. | `migrated-unverified` |
-| `mass13` | No matching accessible source directory was located in the bounded check. | `migrated-unverified` |
-| `wsc` | No matching accessible source directory was located in the bounded check. | `migrated-unverified` |
+An isolated PEP 517 build produced:
 
-These statements are bounded local-availability results, not claims that the datasets do not exist elsewhere.
+- `sleep_kit_psg-2.1.0-py3-none-any.whl`
+- `sleep_kit_psg-2.1.0.tar.gz`
 
-## Defects found and corrected during real-data testing
+`twine check` passed both files. `check-wheel-contents` passed with the two
+declared top-level packages, `sleep_kit` and the intentional `psgprep`
+compatibility layer. The wheel contained 49 files and all 22 YAML profiles;
+the sdist contained 82 files. Extracted runtime files matched `src/`
+byte-for-byte.
 
-- Excluded HMC scoring EDF files from the signal glob and preserved unmatched raw/scoring counts.
-- Updated EDF-annotation reading for MNE 1.11.
-- Added the explicit Sleep-EDF 30-minute Wake boundary and annotation-bounded truncation.
-- Added raw-reference alternatives for ABC and HomePAP instead of mislabeled fuzzy matching.
-- Added temporary `.edf` aliases for ISRUC `.rec` files without modifying or copying source data.
-- Ignored non-stage STAGES CSV rows before parsing clock values.
-- Corrected MNC `-nsrr` pairing and made as-recorded, unreferenced selection explicit.
-- Narrowed PhysioNet 2018 signal globs so annotation MAT files are not counted as unmatched signals.
+Archive member and extracted-content scans found no bytecode/cache directories,
+Git metadata, raw PSG or generated NumPy data, private keys, PyPI/GitHub token
+patterns, or developer-specific absolute paths. The largest sdist member was
+the 1280 x 640 project preview PNG.
 
-## Remaining validation work
+### Fresh wheel installation
 
-- Audit every EDF header and raw channel label per dataset release.
-- Stratify smoke tests by visit, centre, channel-layout variant, sampling rate, and known exceptional records.
-- Process every paired record and publish aggregate failure/QC counts before claiming a profile is `locally-verified`.
-- Visually inspect representative waveforms, polarity, spectra, hypnograms, offsets, and midnight crossings.
-- Confirm data-use agreements, scoring standards, release citations, and participant-level split keys independently of this software audit.
+The wheel was installed with declared dependencies into a newly created virtual
+environment that did not expose user site-packages. Verification used:
+
+- Python 3.12.9
+- NumPy 2.5.2
+- SciPy 1.18.1
+- MNE 1.12.1
+- PyYAML 6.0.3
+
+`pip check` reported no broken requirements. Both package and distribution
+versions reported 2.1.0, and all 22 profiles loaded. The canonical CLI,
+`python -m sleep_kit`, deprecated `psgprep` CLI/import, and
+`sleepkit-process` help all executed successfully.
+
+The README synthetic workflow processed one record into 20 epochs and one
+sequence, then passed installed-CLI validation. The automated README API and
+CLI workflows also passed from outside the source directory. An invalid profile
+returned the documented exit code 2. Generated provenance did not expose the
+source checkout path.
+
+The base environment intentionally had no `h5py`; core imports and profile
+loading still passed. HDF5 processing requires the documented `[hdf5]` extra.
+
+## Historical bounded real-data evidence
+
+The following evidence was recorded for PSGPrep 2.0 on 2026-08-17 and is
+preserved to explain profile status. It was **not rerun for the 2.1.0 packaging
+upgrade**. Counts are recording files and recording-annotation pairs, not
+participants. Each smoke test processed the first deterministically sorted pair
+and validated its NPZ artifact with `allow_pickle=False`; it was not a
+full-dataset run.
+
+| Profile | Signal files | Paired records | Unmatched signals | Unmatched annotations | Smoke epochs |
+|---|---:|---:|---:|---:|---:|
+| `abc` | 132 | 131 | 1 | 0 | 1,027 |
+| `ccshs` | 515 | 515 | 0 | 0 | 1,374 |
+| `cfs` | 730 | 730 | 0 | 0 | 1,257 |
+| `hmc` | 152 | 150 | 2 | 2 | 854 |
+| `homepap` | 414 | 247 | 167 | 0 | 862 |
+| `isruc` | 126 | 126 | 0 | 0 | 880 |
+| `mesa` | 2,055 | 2,055 | 0 | 1 | 1,439 |
+| `mnc` | 1,438 | 929 | 509 | 0 | 2,152 |
+| `mros1` | 2,905 | 2,905 | 0 | 1 | 1,050 |
+| `mros2` | 1,026 | 1,026 | 0 | 0 | 1,558 |
+| `nchsdb` | 3,984 | 3,984 | 0 | 0 | 976 |
+| `physionet2018` | 994 | 994 | 0 | 0 | 845 |
+| `shhs1` | 5,793 | 5,793 | 0 | 0 | 1,084 |
+| `shhs2` | 2,651 | 2,651 | 0 | 0 | 1,543 |
+| `sleep_edf_cassette` | 153 | 153 | 0 | 0 | 841 |
+| `sleep_edf_telemetry` | 44 | 44 | 0 | 0 | 1,092 |
+| `sof` | 453 | 453 | 0 | 0 | 840 |
+| `stages` | 2,055 | 1,766 | 289 | 278 | 1,027 |
+
+`dcsm`, `dod`, `mass13`, and `wsc` remain
+`migrated-unverified` because no accessible matching source was validated in
+that bounded audit.
+
+## Unverified boundaries
+
+- No complete dataset was processed for this release.
+- The four `migrated-unverified` profiles were not tested on real records.
+- Optional HDF5 readers were not exercised in the fresh base-install check.
+- Python 3.10, Python 3.11, non-Linux platforms, and remote CI are not locally
+  verified by this report.
+- Clinical correctness, dataset permissions, scoring quality, channel polarity,
+  spectra, unusual headers, and participant split integrity require
+  study-specific review.
+
+SleepKit PSG is research preprocessing software, not a medical device or a
+diagnostic system.

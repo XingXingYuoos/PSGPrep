@@ -7,13 +7,14 @@ import json
 import os
 import re
 import tempfile
+from collections.abc import Callable, Iterable
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any, BinaryIO, cast
 
 import numpy as np
 
 from .errors import OutputValidationError
-from .models import ProcessedRecord
+from .models import ProcessedRecord, ValidationReport
 
 
 def safe_identifier(value: str) -> str:
@@ -23,25 +24,33 @@ def safe_identifier(value: str) -> str:
     return cleaned
 
 
-def _atomic_replace(path: Path, writer) -> None:
+def _atomic_replace(path: Path, writer: Callable[[BinaryIO], object]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    handle = tempfile.NamedTemporaryFile(
-        mode="w+b", prefix=f".{path.name}.", suffix=".tmp", dir=path.parent, delete=False
-    )
-    temporary = Path(handle.name)
+    temporary: Path | None = None
     try:
-        with handle:
-            writer(handle)
+        with tempfile.NamedTemporaryFile(
+            mode="w+b",
+            prefix=f".{path.name}.",
+            suffix=".tmp",
+            dir=path.parent,
+            delete=False,
+        ) as handle:
+            temporary = Path(handle.name)
+            writer(cast(BinaryIO, handle))
             handle.flush()
             os.fsync(handle.fileno())
+        assert temporary is not None
         os.replace(temporary, path)
     except Exception:
-        temporary.unlink(missing_ok=True)
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
         raise
 
 
 def atomic_json(path: Path, value: Any) -> None:
-    payload = (json.dumps(value, ensure_ascii=False, indent=2, sort_keys=True) + "\n").encode("utf-8")
+    payload = (json.dumps(value, ensure_ascii=False, indent=2, sort_keys=True) + "\n").encode(
+        "utf-8"
+    )
     _atomic_replace(path, lambda handle: handle.write(payload))
 
 
@@ -85,7 +94,7 @@ def write_record_npz(
         "qc": record.qc,
     }
 
-    def writer(handle) -> None:
+    def writer(handle: BinaryIO) -> None:
         np.savez_compressed(
             handle,
             x=record.x,
@@ -109,9 +118,7 @@ def sequence_arrays(
             np.empty((0, sequence_length, *record.x.shape[1:]), dtype=np.float32),
             np.empty((0, sequence_length), dtype=np.int8),
         )
-    x = record.x[: count * sequence_length].reshape(
-        count, sequence_length, *record.x.shape[1:]
-    )
+    x = record.x[: count * sequence_length].reshape(count, sequence_length, *record.x.shape[1:])
     y = record.y[: count * sequence_length].reshape(count, sequence_length)
     if drop_unknown:
         keep = np.all(y != unknown_stage, axis=1)
@@ -127,7 +134,7 @@ def write_sequence_npz(
 ) -> int:
     x, y = sequence_arrays(record, sequence_length, drop_unknown)
 
-    def writer(handle) -> None:
+    def writer(handle: BinaryIO) -> None:
         np.savez_compressed(
             handle,
             x=x,
@@ -153,18 +160,43 @@ def write_legacy_npy(
     x, y = sequence_arrays(record, sequence_length, drop_unknown)
     record_safe = safe_identifier(record_id)
     subject_safe = safe_identifier(subject_id)
+    sequence_dir = root / "legacy" / "seq" / subject_safe
+    label_dir = root / "legacy" / "label" / subject_safe
+    expected_sequences: set[Path] = set()
+    expected_labels: set[Path] = set()
     for index, (sequence, labels) in enumerate(zip(x, y, strict=True)):
         stem = f"{record_safe}-{index:04d}"
-        _atomic_npy(root / "legacy" / "seq" / subject_safe / f"{stem}-seq.npy", sequence)
+        sequence_path = sequence_dir / f"{stem}-seq.npy"
+        label_path = label_dir / f"{stem}-label.npy"
+        _atomic_npy(sequence_path, sequence)
         _atomic_npy(
-            root / "legacy" / "label" / subject_safe / f"{stem}-label.npy",
+            label_path,
             labels.astype(np.int64, copy=False),
         )
+        expected_sequences.add(sequence_path)
+        expected_labels.add(label_path)
+    for stale in sequence_dir.glob(f"{record_safe}-*-seq.npy"):
+        if stale not in expected_sequences:
+            stale.unlink()
+    for stale in label_dir.glob(f"{record_safe}-*-label.npy"):
+        if stale not in expected_labels:
+            stale.unlink()
     return int(len(y))
 
 
-def validate_output(root: str | Path) -> dict[str, Any]:
-    root = Path(root)
+def validate_output(root: str | Path) -> ValidationReport:
+    """Validate generated arrays without loading pickled Python objects.
+
+    Args:
+        root: Output directory produced by :func:`sleep_kit.preprocess`.
+
+    Returns:
+        A typed report containing artifact counts and every validation error.
+        Invalid data is reported rather than raised so batch validation can show
+        all affected files in one invocation.
+    """
+
+    root = Path(root).expanduser().resolve()
     record_files = sorted((root / "records").glob("*.npz"))
     errors: list[str] = []
     total_epochs = 0
@@ -178,7 +210,9 @@ def validate_output(root: str | Path) -> dict[str, Any]:
                 sfreq = float(archive["sfreq"].item())
                 epoch_seconds = float(archive["epoch_seconds"].item())
                 if x.ndim != 3:
-                    raise OutputValidationError(f"x shape must be [epochs, channels, samples], got {x.shape}")
+                    raise OutputValidationError(
+                        f"x shape must be [epochs, channels, samples], got {x.shape}"
+                    )
                 if y.ndim != 1 or len(x) != len(y):
                     raise OutputValidationError(f"x/y epoch mismatch: {x.shape}, {y.shape}")
                 if x.shape[1] != len(channels):
@@ -245,7 +279,7 @@ def validate_output(root: str | Path) -> dict[str, Any]:
     }
     if sequence_keys != label_keys:
         errors.append("legacy sequence and label filenames do not form identical pairs")
-    for sequence_path, label_path in zip(legacy_sequences, legacy_labels):
+    for sequence_path, label_path in zip(legacy_sequences, legacy_labels, strict=False):
         try:
             sequence = np.load(sequence_path, allow_pickle=False)
             labels = np.load(label_path, allow_pickle=False)
@@ -261,12 +295,12 @@ def validate_output(root: str | Path) -> dict[str, Any]:
             errors.append(f"{sequence_path.name}: {exc}")
     if not record_files and not legacy_sequences:
         errors.append("no record NPZ or legacy NPY artifacts were found")
-    return {
-        "valid": not errors,
-        "record_files": len(record_files),
-        "total_epochs": int(total_epochs),
-        "sequence_files": len(sequence_files),
-        "total_sequences": int(total_sequences),
-        "legacy_sequence_files": len(legacy_sequences),
-        "errors": errors,
-    }
+    return ValidationReport(
+        valid=not errors,
+        record_files=len(record_files),
+        total_epochs=int(total_epochs),
+        sequence_files=len(sequence_files),
+        total_sequences=int(total_sequences),
+        legacy_sequence_files=len(legacy_sequences),
+        errors=tuple(errors),
+    )

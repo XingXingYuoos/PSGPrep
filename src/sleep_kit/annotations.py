@@ -6,9 +6,10 @@ import csv
 import math
 import xml.etree.ElementTree as ET
 from collections import Counter
+from collections.abc import Iterable
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any
 
 import numpy as np
 
@@ -159,12 +160,8 @@ def _read_event_table(
     onset_format = str(options.get("onset_format", "seconds"))
     epoch_seconds = float(options.get("epoch_seconds", 30.0))
     mapper = StageMapper(spec.stage_map)
-    start_markers = {
-        normalize_stage_label(value) for value in options.get("start_markers", [])
-    }
-    end_markers = {
-        normalize_stage_label(value) for value in options.get("end_markers", [])
-    }
+    start_markers = {normalize_stage_label(value) for value in options.get("start_markers", [])}
+    end_markers = {normalize_stage_label(value) for value in options.get("end_markers", [])}
     marker_start: float | None = None
     marker_end: float | None = None
     events: list[tuple[float, float, int, str]] = []
@@ -187,7 +184,9 @@ def _read_event_table(
                 if onset_format == "clock"
                 else float(row[onset_column])
             )
-            duration = float(row[duration_column]) if row[duration_column].strip() else epoch_seconds
+            duration = (
+                float(row[duration_column]) if row[duration_column].strip() else epoch_seconds
+            )
         except ValueError as exc:
             raise AnnotationError(f"Invalid onset/duration in {path.name}: {row!r}") from exc
         if is_start_marker and marker_start is None:
@@ -281,7 +280,10 @@ def _read_physionet2018(path: Path, spec: AnnotationSpec) -> AnnotationRecord:
     for start in range(offset_sample, len(timeline) - samples + 1, samples):
         values, counts = np.unique(timeline[start : start + samples], return_counts=True)
         labels.append(int(values[np.argmax(counts)]))
-    raw_counts = {str(key): int(value) for key, value in zip(*np.unique(labels, return_counts=True), strict=True)}
+    raw_counts = {
+        str(key): int(value)
+        for key, value in zip(*np.unique(labels, return_counts=True), strict=True)
+    }
     return AnnotationRecord(
         np.asarray(labels, dtype=np.int8), offset_sample / sfreq, epoch_seconds, raw_counts
     )

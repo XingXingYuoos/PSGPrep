@@ -72,7 +72,9 @@ def _channel_qc(data: np.ndarray, channels: tuple[str, ...]) -> dict[str, Any]:
             "iqr_uv": float(q75 - q25),
             "minimum_uv": float(np.min(values)),
             "maximum_uv": float(np.max(values)),
-            "flat_diff_fraction": float(np.mean(np.isclose(differences, 0.0))) if differences.size else 1.0,
+            "flat_diff_fraction": float(np.mean(np.isclose(differences, 0.0)))
+            if differences.size
+            else 1.0,
         }
     return result
 
@@ -106,9 +108,7 @@ def preprocess_record(
     filtered: list[np.ndarray] = []
     for values, kind in zip(signal.data_uv, signal.channel_kinds, strict=True):
         low, high = spec.filters.get(kind, (None, None))
-        filtered.append(
-            _filter_channel(values, signal.sfreq, low, high, spec.line_frequency)
-        )
+        filtered.append(_filter_channel(values, signal.sfreq, low, high, spec.line_frequency))
     data = np.stack(filtered)
     data = _resample(data, signal.sfreq, spec.target_sfreq)
     if spec.clip_uv is not None:
@@ -125,7 +125,8 @@ def preprocess_record(
     else:
         if not np.isclose(annotation.epoch_seconds, spec.epoch_seconds, atol=1e-6):
             raise ProcessingError(
-                f"Annotation epoch={annotation.epoch_seconds}s does not match profile epoch={spec.epoch_seconds}s"
+                f"Annotation epoch={annotation.epoch_seconds}s does not match "
+                f"profile epoch={spec.epoch_seconds}s"
             )
         labels = np.asarray(annotation.labels, dtype=np.int8)
         if annotation.offset_seconds >= 0:
@@ -134,7 +135,10 @@ def preprocess_record(
             drop_labels = int(np.ceil(-annotation.offset_seconds / spec.epoch_seconds))
             labels = labels[drop_labels:]
             offset_samples = int(
-                round((annotation.offset_seconds + drop_labels * spec.epoch_seconds) * spec.target_sfreq)
+                round(
+                    (annotation.offset_seconds + drop_labels * spec.epoch_seconds)
+                    * spec.target_sfreq
+                )
             )
             offset_samples = max(0, offset_samples)
     if offset_samples >= data.shape[1]:
@@ -177,14 +181,13 @@ def preprocess_record(
         labels = labels[start:stop]
 
     if len(labels) < spec.min_epochs:
-        raise ProcessingError(
-            f"Only {len(labels)} epochs remain; minimum is {spec.min_epochs}"
-        )
+        raise ProcessingError(f"Only {len(labels)} epochs remain; minimum is {spec.min_epochs}")
     known_labels = labels[labels != spec.unknown_stage]
     distinct = len(set(int(value) for value in known_labels))
     if distinct < spec.min_distinct_stages:
         raise ProcessingError(
-            f"Only {distinct} canonical sleep stages are present; minimum is {spec.min_distinct_stages}"
+            f"Only {distinct} canonical sleep stages are present; "
+            f"minimum is {spec.min_distinct_stages}"
         )
     unknown_fraction = float(np.mean(labels == spec.unknown_stage))
     if unknown_fraction > spec.max_unknown_fraction:
@@ -202,15 +205,11 @@ def preprocess_record(
         "offset_samples": int(offset_samples),
         "n_epochs": int(len(labels)),
         "label_counts": {str(key): int(label_counts.get(key, 0)) for key in range(6)},
-        "raw_label_counts": {}
-        if annotation is None
-        else dict(annotation.raw_label_counts),
+        "raw_label_counts": {} if annotation is None else dict(annotation.raw_label_counts),
         "unknown_fraction": unknown_fraction,
         "normalization": spec.normalization,
         "wake_trim_minutes": spec.wake_trim_minutes,
-        "channel_statistics_before_normalization": _channel_qc(
-            qc_channel_data, signal.channels
-        ),
+        "channel_statistics_before_normalization": _channel_qc(qc_channel_data, signal.channels),
     }
     return ProcessedRecord(
         x=x,

@@ -4,9 +4,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from psgprep.config import profile_from_mapping
-from psgprep.discovery import discover_records
-from psgprep.errors import PairingError
+from sleep_kit.config import profile_from_mapping
+from sleep_kit.discovery import discover_records
+from sleep_kit.errors import PairingError
 
 
 def _profile():

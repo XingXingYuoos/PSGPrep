@@ -3,14 +3,14 @@ requires = ["setuptools>=77", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "psg-data-prepare"
-version = "2.0.0"
-description = "Config-driven, auditable preprocessing for PSG sleep-staging datasets"
+name = "sleep-kit-psg"
+version = "2.1.0"
+description = "Config-driven, auditable preprocessing for sleep-staging PSG datasets"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "Apache-2.0"
 license-files = ["LICENSE", "NOTICE"]
-authors = [{name = "星星鱼"}]
+authors = [{name = "Li Jinyang", email = "jinyang03702@163.com"}]
 keywords = ["polysomnography", "sleep staging", "EDF", "PSG", "preprocessing", "reproducibility"]
 classifiers = [
   "Development Status :: 4 - Beta",
@@ -31,9 +31,19 @@ dependencies = [
 
 [project.optional-dependencies]
 hdf5 = ["h5py>=3.8"]
-dev = ["build>=1.0"]
+dev = [
+  "build>=1.2",
+  "check-wheel-contents>=0.6",
+  "h5py>=3.8",
+  "mypy>=1.11",
+  "ruff>=0.9",
+  "twine>=6.0",
+  "types-PyYAML>=6.0",
+]
 
 [project.scripts]
+sleepkit-psg = "sleep_kit.cli:main"
+sleepkit-process = "sleep_kit.legacy_cli:main"
 psgprep = "psgprep.cli:main"
 
 [project.urls]
@@ -41,6 +51,7 @@ Homepage = "https://github.com/lijinyang439-arch/PSGPrep"
 Repository = "https://github.com/lijinyang439-arch/PSGPrep"
 Documentation = "https://github.com/lijinyang439-arch/PSGPrep#readme"
 Issues = "https://github.com/lijinyang439-arch/PSGPrep/issues"
+PyPI = "https://pypi.org/project/sleep-kit-psg/"
 
 [tool.setuptools]
 package-dir = {"" = "src"}
@@ -50,4 +61,26 @@ include-package-data = true
 where = ["src"]
 
 [tool.setuptools.package-data]
-psgprep = ["profiles/*.yaml", "py.typed"]
+sleep_kit = ["profiles/*.yaml", "py.typed"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["B", "E", "F", "I", "SIM", "UP"]
+
+[tool.check-wheel-contents]
+toplevel = ["sleep_kit", "psgprep"]
+
+[tool.mypy]
+python_version = "3.10"
+files = ["src/sleep_kit", "src/psgprep"]
+check_untyped_defs = true
+disallow_incomplete_defs = true
+ignore_missing_imports = true
+no_implicit_optional = true
+show_error_codes = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+warn_unused_configs = true

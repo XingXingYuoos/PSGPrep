@@ -1,35 +1,44 @@
-# GitHub publication checklist
+# Release checklist
 
-The source archive is intended to be extracted before publication; do not upload the ZIP as the only repository file.
+This repository publishes the existing `sleep-kit-psg` PyPI project from the `lijinyang439-arch/PSGPrep` GitHub repository. Do not create another similarly named PyPI project and do not reuse a version that already exists on either service.
 
-## Before publishing
+## Identity gate
 
-1. Confirm the author name in `pyproject.toml`, `CITATION.cff`, and `NOTICE`.
-2. Publish version `2.0.0` to the standalone `lijinyang439-arch/PSGPrep` repository; preserve the legacy repository and its history.
-3. Read `VALIDATION_REPORT.md`. Do not promote `migrated-unverified` or `bounded-smoke-tested` profiles without additional evidence.
-4. Run `python scripts/release_check.py` and `python -m build` in the extracted directory.
-5. Inspect `git status` so raw data, outputs, salts, credentials, editor files, and build products are not committed.
-
-## Example publication commands
-
-For a new empty remote repository:
+Immediately before every commit, push, tag, GitHub Release, or PyPI upload, verify:
 
 ```bash
-git init
-git add .
-git commit -m "Release PSGPrep 2.0.0"
-git branch -M main
-git remote add origin https://github.com/lijinyang439-arch/PSGPrep.git
-git push -u origin main
+pwd
+git status --short --branch
+git branch --show-current
+git remote -v
+python -c 'import pathlib, tomllib; p=tomllib.loads(pathlib.Path("pyproject.toml").read_text()); print(p["project"]["name"], p["project"]["version"])'
 ```
 
-For the existing `PSG_data_prepare` repository, create a review branch first and preserve its history:
+Expected release identity:
 
-```bash
-git switch -c psgprep-2.0.0
-git add .
-git commit -m "Release PSGPrep 2.0.0"
-git push -u origin psgprep-2.0.0
-```
+- directory: the repository root containing this `pyproject.toml`
+- branch: `main`
+- remote: `https://github.com/lijinyang439-arch/PSGPrep.git`
+- distribution: `sleep-kit-psg`
+- version: `2.1.0`
+- tag: `v2.1.0`
+- PyPI project: `https://pypi.org/project/sleep-kit-psg/`
 
-Open a pull request, let CI pass, then create a `v2.0.0` release. Publishing, authorship, and scientific claims remain maintainer decisions.
+Stop the corresponding external operation if any value differs.
+
+## Verification gate
+
+Run the commands in [CONTRIBUTING.md](CONTRIBUTING.md), inspect both archives, and install the wheel in a newly created virtual environment outside the source tree. Verify imports, `importlib.metadata.version("sleep-kit-psg")`, the README synthetic example, `sleepkit-psg --help`, all CLI workflows, and the deprecated compatibility entry points.
+
+If this release was assembled from a separate read-only source checkout, confirm that checkout remains clean as a separate local gate.
+
+## Publication order
+
+1. Commit the verified source on `main`.
+2. Push `main` and confirm remote CI succeeds.
+3. Create and push annotated tag `v2.1.0` at that exact commit.
+4. Create one GitHub Release from the tag and attach the verified wheel and sdist.
+5. Run `twine check dist/*` again and upload exactly those artifacts to the existing PyPI project.
+6. Query GitHub and PyPI independently to confirm the published tag, hashes, metadata, and links.
+
+Never rebuild between GitHub and PyPI publication: both services must receive byte-identical verified artifacts.

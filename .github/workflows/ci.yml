@@ -20,9 +20,13 @@ jobs:
           python-version: ${{ matrix.python-version }}
           cache: pip
       - run: python -m pip install --upgrade pip
-      - run: python -m pip install numpy scipy mne PyYAML h5py build
+      - run: python -m pip install -e '.[dev]'
+      - run: ruff format --no-cache --check .
+      - run: ruff check --no-cache .
+      - run: mypy --no-incremental --cache-dir=/tmp/sleepkit-mypy-cache
       - run: python scripts/release_check.py
-      - run: python -m pip install -e .
-      - run: psgprep --version
-      - run: psgprep profiles --json
+      - run: sleepkit-psg --version
+      - run: sleepkit-psg profiles --json
       - run: python -m build
+      - run: twine check dist/*
+      - run: check-wheel-contents dist/*.whl
