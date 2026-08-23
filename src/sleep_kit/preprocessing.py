@@ -118,6 +118,7 @@ def preprocess_record(
     if samples_per_epoch <= 0:
         raise ProcessingError("samples_per_epoch resolved to zero")
 
+    labels: np.ndarray
     if annotation is None:
         n_epochs = data.shape[1] // samples_per_epoch
         labels = np.full(n_epochs, spec.unknown_stage, dtype=np.int8)
@@ -160,7 +161,7 @@ def preprocess_record(
         raise ProcessingError("No complete aligned epoch remains")
     data = data[:, : n_epochs * samples_per_epoch]
     labels = labels[:n_epochs]
-    x = data.reshape(data.shape[0], n_epochs, samples_per_epoch).transpose(1, 0, 2)
+    x: np.ndarray = data.reshape(data.shape[0], n_epochs, samples_per_epoch).transpose(1, 0, 2)
 
     if spec.trim_unknown_edges:
         known = np.flatnonzero(labels != spec.unknown_stage)

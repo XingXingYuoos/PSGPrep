@@ -118,8 +118,10 @@ def sequence_arrays(
             np.empty((0, sequence_length, *record.x.shape[1:]), dtype=np.float32),
             np.empty((0, sequence_length), dtype=np.int8),
         )
-    x = record.x[: count * sequence_length].reshape(count, sequence_length, *record.x.shape[1:])
-    y = record.y[: count * sequence_length].reshape(count, sequence_length)
+    x: np.ndarray = record.x[: count * sequence_length].reshape(
+        count, sequence_length, *record.x.shape[1:]
+    )
+    y: np.ndarray = record.y[: count * sequence_length].reshape(count, sequence_length)
     if drop_unknown:
         keep = np.all(y != unknown_stage, axis=1)
         x, y = x[keep], y[keep]

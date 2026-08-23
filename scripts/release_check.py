@@ -74,6 +74,20 @@ def fail(message: str, errors: list[str]) -> None:
     errors.append(message)
 
 
+def is_git_ignored(path: Path) -> bool:
+    try:
+        completed = subprocess.run(
+            ["git", "check-ignore", "--quiet", "--", path.as_posix()],
+            cwd=ROOT,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            check=False,
+        )
+    except OSError:
+        return False
+    return completed.returncode == 0
+
+
 def main() -> int:
     errors: list[str] = []
     missing = sorted(name for name in REQUIRED if not (ROOT / name).is_file())
@@ -84,7 +98,11 @@ def main() -> int:
         relative = path.relative_to(ROOT)
         if any(part == ".git" for part in relative.parts):
             continue
-        if path.is_dir() and (path.name in FORBIDDEN_DIRS or path.name.endswith(".egg-info")):
+        if (
+            path.is_dir()
+            and (path.name in FORBIDDEN_DIRS or path.name.endswith(".egg-info"))
+            and not (path.name.endswith(".egg-info") and is_git_ignored(relative))
+        ):
             fail(f"forbidden generated/editor directory: {relative}", errors)
         if path.is_file() and path.suffix.lower() in DATA_SUFFIXES:
             fail(f"possible raw/generated data artifact: {relative}", errors)
