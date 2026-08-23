@@ -3,7 +3,7 @@ message: "If you use SleepKit PSG, cite this software and each source dataset."
 title: "SleepKit PSG: PSG and hypnogram preparation for sleep-staging research"
 type: software
 version: 2.1.1
-date-released: 2026-08-23
+date-released: 2026-08-24
 abstract: >-
   SleepKit PSG prepares polysomnography recordings and scored hypnograms as
   validated NumPy arrays with explicit dataset profiles, quality control, and
