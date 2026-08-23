@@ -21,6 +21,10 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.
 
 ### Fixed
 
+- Made mypy follow each CI matrix interpreter so current NumPy stubs remain compatible,
+  and updated GitHub's checkout/setup actions to their Node 24 releases.
+- Prevented the release audit from creating bytecode caches in the source tree.
+- Extended release secret scanning to cover fine-grained GitHub token formats.
 - Rejected unrelated non-empty output directories and all input/output directory overlap.
 - Made multi-worker failure collection complete and required one worker for deterministic fail-fast behavior.
 - Removed stale legacy NPY files after a successful overwrite.

@@ -10,6 +10,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+sys.dont_write_bytecode = True
+
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "src"
 REQUIRED = {
@@ -63,7 +65,7 @@ SOURCE_PATTERNS = {
     "dynamic eval": re.compile(r"\beval\s*\("),
     "private key": re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----"),
     "PyPI token": re.compile(r"pypi-[A-Za-z0-9_-]{20,}"),
-    "GitHub token": re.compile(r"gh[oprsu]_[A-Za-z0-9]{20,}"),
+    "GitHub token": re.compile(r"(?:gh[oprsu]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})"),
 }
 TEXT_SUFFIXES = {"", ".cff", ".in", ".md", ".py", ".sh", ".toml", ".txt", ".yaml", ".yml"}
 
