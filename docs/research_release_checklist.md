@@ -21,7 +21,7 @@ This is a preparation checklist. No DOI, ORCID, affiliation, funder, or document
 6. Add the minted version DOI and concept DOI to release notes and documentation according to Zenodo's guidance.
 7. Add the DOI to `CITATION.cff`, rerun its validator, and include the metadata update in the next release rather than rewriting a published tag.
 
-Start with the [Zenodo GitHub integration documentation](https://help.zenodo.org/docs/github/).
+Start with the [Zenodo documentation](https://help.zenodo.org/docs/) and [GitHub archival citation guide](https://docs.github.com/en/repositories/archiving-a-github-repository/referencing-and-citing-content).
 
 ## JOSS
 
