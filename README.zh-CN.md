@@ -1,6 +1,14 @@
-# SleepKit PSG
+![SleepKit PSG — 可审计的多导睡眠图预处理流水线](assets/hero-banner.svg)
 
-SleepKit PSG 把 PSG 记录和人工睡眠分期标注整理为经过检查的 NumPy 数组，供睡眠分期研究使用。
+[![CI](https://img.shields.io/github/actions/workflow/status/XingXingYuoos/PSGPrep/ci.yml?style=flat&label=CI&labelColor=1D1D1F&color=0071E3)](https://github.com/XingXingYuoos/PSGPrep/actions/workflows/ci.yml)
+[![PyPI](https://img.shields.io/badge/PyPI-sleep--kit--psg-0071E3?style=flat&labelColor=1D1D1F)](https://pypi.org/project/sleep-kit-psg/)
+[![Python](https://img.shields.io/badge/Python-3.10%20--%203.14-3A3A3C?style=flat&labelColor=1D1D1F)](pyproject.toml)
+[![Profiles](https://img.shields.io/badge/Profiles-22%20Cohorts-3A3A3C?style=flat&labelColor=1D1D1F)](docs/dataset_profiles.md)
+[![License](https://img.shields.io/badge/License-Apache--2.0-3A3A3C?style=flat&labelColor=1D1D1F)](LICENSE)
+
+[English](README.md) / **简体中文**
+
+SleepKit PSG 把 PSG 记录和人工睡眠分期标注整理为经过检查的 NumPy 数组，供可复现睡眠分期研究使用。
 
 ```bash
 python -m pip install sleep-kit-psg
@@ -19,9 +27,9 @@ sleepkit-psg demo --output sleepkit-demo
 }
 ```
 
-demo 只能证明安装、预处理链路和产物结构正常，不能证明临床正确性。现有真实数据证据是 18 个 profile 各一条记录的有限 smoke test；`dcsm`、`dod`、`mass13`、`wsc` 尚为 `migrated-unverified`。本工具不是医疗器械。
+> **证据边界说明**：demo 只能证明安装、预处理链路和产物结构正常，不能证明临床正确性。现有真实数据证据是 18 个 profile 各一条记录的有限 smoke test；`dcsm`、`dod`、`mass13`、`wsc` 尚为 `migrated-unverified`。本工具不是医疗器械。
 
-[English README](README.md)
+---
 
 ## 用自己的数据开始
 
@@ -86,7 +94,7 @@ python -m pip install 'sleep-kit-psg[hdf5]'
 ## 参与开发
 
 ```bash
-git clone https://github.com/lijinyang439-arch/PSGPrep.git sleepkit-psg
+git clone https://github.com/XingXingYuoos/PSGPrep.git sleepkit-psg
 cd sleepkit-psg
 python -m pip install -e '.[dev]'
 python scripts/release_check.py

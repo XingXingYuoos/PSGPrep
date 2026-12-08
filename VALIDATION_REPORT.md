@@ -10,7 +10,7 @@ Date: 2026-08-23 (Asia/Shanghai)
 - Command: `sleepkit-psg`
 - Compatibility import and commands: `psgprep`, `psgprep`, `sleepkit-process`
 - Candidate branch: `main`
-- Reviewed remote: `https://github.com/lijinyang439-arch/PSGPrep.git`
+- Reviewed remote: `https://github.com/XingXingYuoos/PSGPrep.git`
 - License: Apache-2.0
 
 All candidate changes were made in the designated release checkout. The separate

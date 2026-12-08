@@ -1,6 +1,14 @@
-# SleepKit PSG
+![SleepKit PSG — Auditable PSG Preprocessing Pipeline](assets/hero-banner.svg)
 
-SleepKit PSG turns PSG recordings and scored hypnograms into checked NumPy arrays for sleep-staging research.
+[![CI](https://img.shields.io/github/actions/workflow/status/XingXingYuoos/PSGPrep/ci.yml?style=flat&label=CI&labelColor=1D1D1F&color=0071E3)](https://github.com/XingXingYuoos/PSGPrep/actions/workflows/ci.yml)
+[![PyPI](https://img.shields.io/badge/PyPI-sleep--kit--psg-0071E3?style=flat&labelColor=1D1D1F)](https://pypi.org/project/sleep-kit-psg/)
+[![Python](https://img.shields.io/badge/Python-3.10%20--%203.14-3A3A3C?style=flat&labelColor=1D1D1F)](pyproject.toml)
+[![Profiles](https://img.shields.io/badge/Profiles-22%20Cohorts-3A3A3C?style=flat&labelColor=1D1D1F)](docs/dataset_profiles.md)
+[![License](https://img.shields.io/badge/License-Apache--2.0-3A3A3C?style=flat&labelColor=1D1D1F)](LICENSE)
+
+**English** / [简体中文](README.zh-CN.md)
+
+SleepKit PSG turns PSG recordings and scored hypnograms into checked NumPy arrays for reproducible sleep-staging research.
 
 ```bash
 python -m pip install sleep-kit-psg
@@ -19,9 +27,9 @@ The demo is generated locally, uses no network, and finishes with this JSON:
 }
 ```
 
-The demo validates software installation and output structure, not clinical correctness. Real-data evidence is limited to one-record smoke tests for 18 profiles; `dcsm`, `dod`, `mass13`, and `wsc` remain `migrated-unverified`. SleepKit PSG is not a medical device.
+> **Evidence boundary**: The demo validates software installation and output structure, not clinical correctness. Real-data evidence is limited to one-record smoke tests for 18 profiles; `dcsm`, `dod`, `mass13`, and `wsc` remain `migrated-unverified`. SleepKit PSG is not a medical device.
 
-[中文说明](README.zh-CN.md)
+---
 
 ## Prepare a dataset
 
@@ -67,7 +75,7 @@ HDF5 readers are optional:
 python -m pip install 'sleep-kit-psg[hdf5]'
 ```
 
-## Find the task you need
+## Task-oriented documentation
 
 | Task | Guide |
 |---|---|
@@ -87,7 +95,7 @@ The distribution name is `sleep-kit-psg`, the Python import is `sleep_kit`, and 
 ## Development
 
 ```bash
-git clone https://github.com/lijinyang439-arch/PSGPrep.git sleepkit-psg
+git clone https://github.com/XingXingYuoos/PSGPrep.git sleepkit-psg
 cd sleepkit-psg
 python -m pip install -e '.[dev]'
 python scripts/release_check.py

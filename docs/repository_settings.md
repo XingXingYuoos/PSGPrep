@@ -4,7 +4,7 @@ These settings are not changed by the source patch. Apply them only after review
 
 ## GitHub repository identity
 
-- Repository: `lijinyang439-arch/PSGPrep` (do not rename as part of 2.1.1).
+- Repository: `XingXingYuoos/PSGPrep` (do not rename as part of 2.1.1).
 - Description: `Prepare PSG/EDF recordings and hypnograms as validated NumPy datasets for sleep-staging research.`
 - Homepage: `https://pypi.org/project/sleep-kit-psg/`
 - Topics: `psg`, `polysomnography`, `edf`, `sleep-staging`, `hypnogram`, `eeg`, `mne-python`, `nsrr`, `dataset-preparation`, `reproducibility`.
@@ -18,7 +18,7 @@ The public API returned 404 for `dataset-profile` on 2026-08-23. Create it once:
 
 ```bash
 gh label create dataset-profile \
-  --repo lijinyang439-arch/PSGPrep \
+  --repo XingXingYuoos/PSGPrep \
   --color 0E8A16 \
   --description "New or corrected dataset profile with an explicit evidence boundary"
 ```
@@ -43,7 +43,7 @@ In the existing `sleep-kit-psg` PyPI project, add one GitHub publisher with:
 
 | Field | Value |
 |---|---|
-| Owner | `lijinyang439-arch` |
+| Owner | `XingXingYuoos` |
 | Repository | `PSGPrep` |
 | Workflow | `release.yml` |
 | Environment | `pypi` |

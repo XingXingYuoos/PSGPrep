@@ -12,7 +12,7 @@ authors:
   - family-names: "Li"
     given-names: "Jinyang"
     # TODO(user): add this author's ORCID only after the owner provides it.
-repository-code: "https://github.com/lijinyang439-arch/PSGPrep"
+repository-code: "https://github.com/XingXingYuoos/PSGPrep"
 repository-artifact: "https://pypi.org/project/sleep-kit-psg/"
 license: Apache-2.0
 keywords:

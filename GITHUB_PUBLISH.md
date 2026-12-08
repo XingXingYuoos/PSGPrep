@@ -4,7 +4,7 @@ This repository publishes the existing `sleep-kit-psg` project. The release work
 
 ## One-time settings
 
-Complete the protected GitHub environment and PyPI publisher fields in [docs/repository_settings.md](docs/repository_settings.md). The workflow identity must be owner `lijinyang439-arch`, repository `PSGPrep`, workflow `release.yml`, and environment `pypi`.
+Complete the protected GitHub environment and PyPI publisher fields in [docs/repository_settings.md](docs/repository_settings.md). The workflow identity must be owner `XingXingYuoos`, repository `PSGPrep`, workflow `release.yml`, and environment `pypi`.
 
 ## Identity gate
 
@@ -22,7 +22,7 @@ For this candidate the expected values are:
 
 - repository root: the reviewed checkout returned by `git rev-parse --show-toplevel`;
 - branch: `main`;
-- remote: `https://github.com/lijinyang439-arch/PSGPrep.git`;
+- remote: `https://github.com/XingXingYuoos/PSGPrep.git`;
 - distribution: `sleep-kit-psg`;
 - version: `2.1.1`;
 - tag: `v2.1.1`.

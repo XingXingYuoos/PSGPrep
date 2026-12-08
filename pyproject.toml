@@ -61,13 +61,13 @@ sleepkit-process = "sleep_kit.legacy_cli:main"
 psgprep = "psgprep.cli:main"
 
 [project.urls]
-Homepage = "https://github.com/lijinyang439-arch/PSGPrep"
-Repository = "https://github.com/lijinyang439-arch/PSGPrep"
-Documentation = "https://github.com/lijinyang439-arch/PSGPrep#readme"
-Issues = "https://github.com/lijinyang439-arch/PSGPrep/issues"
+Homepage = "https://github.com/XingXingYuoos/PSGPrep"
+Repository = "https://github.com/XingXingYuoos/PSGPrep"
+Documentation = "https://github.com/XingXingYuoos/PSGPrep#readme"
+Issues = "https://github.com/XingXingYuoos/PSGPrep/issues"
 PyPI = "https://pypi.org/project/sleep-kit-psg/"
-Tutorial = "https://github.com/lijinyang439-arch/PSGPrep/blob/main/docs/tutorial_sleep_edf.md"
-Validation = "https://github.com/lijinyang439-arch/PSGPrep/blob/main/VALIDATION_REPORT.md"
+Tutorial = "https://github.com/XingXingYuoos/PSGPrep/blob/main/docs/tutorial_sleep_edf.md"
+Validation = "https://github.com/XingXingYuoos/PSGPrep/blob/main/VALIDATION_REPORT.md"
 
 [tool.setuptools]
 package-dir = {"" = "src"}
